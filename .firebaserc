@@ -1,1 +1,1 @@
-{ "projects": { "default": "demo-pens", "dev": "REPLACE-WITH-DEV-PROJECT-ID", "prod": "REPLACE-WITH-PROD-PROJECT-ID" } }
+{ "projects": { "default": "demo-pens", "dev": "REPLACE-WITH-DEV-PROJECT-ID", "prod": "pens-eval" } }

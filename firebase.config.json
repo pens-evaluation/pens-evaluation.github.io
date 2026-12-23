@@ -1,4 +1,11 @@
 {
-  "prod": {},
+  "prod": {
+    "apiKey": "AIzaSyDjMcyWR8jEY79tJpQO2CF_N-eAom358Ys",
+    "authDomain": "pens-eval.firebaseapp.com",
+    "projectId": "pens-eval",
+    "storageBucket": "pens-eval.firebasestorage.app",
+    "messagingSenderId": "13588584336",
+    "appId": "1:13588584336:web:76bcae3d97546d3e768515"
+  },
   "dev": {}
 }
