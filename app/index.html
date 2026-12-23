@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ระบบประเมินทดลองงาน</title>
+<meta name="claude:search" content="ระบบประเมินพนักงานทดลองงานออนไลน์สำหรับฝ่ายบุคคล ผู้บังคับบัญชาให้คะแนน 8 หัวข้อ ระบบคำนวณคะแนนร้อยละและเกณฑ์ผ่าน 80% แล้วส่งต่อให้ผู้อนุมัติ พนักงานรับทราบ และ HR ปิดรอบ มีรอบ 60, 90 และ 119 วัน แดชบอร์ดสถานะ และทะเบียนพนักงานทดลองงาน คล้ายโมดูล probation ในระบบ HR อย่าง Empeo">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1030);--ink:light-dark(#141b3d,#eef1ff);--mut:light-dark(#5a6283,#a8b0d6);--line:light-dark(#e1e5f0,#262d5c);--soft:light-dark(#f3f5fb,#141a42);--brand:light-dark(#2340c8,#5b7cff);--navy:#141b4d;--sky:#0a9be0;--gold:#e8c46d;--mint:#e8c46d;--mintInk:#ffffff;--field:linear-gradient(160deg,#2340c8 0%,#1a2a8f 55%,#141b4d 100%);--bad:light-dark(#c4001d,#ff6b7d);--warn:light-dark(#8a5a00,#ffcf66)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+.scroll{overflow-x:auto}
+h1,h2,h3{line-height:1.15;margin:0}
+h1{font-size:clamp(28px,4vw,40px);font-weight:700}
+h2{font-size:22px;font-weight:700}
+h3{font-size:17px;font-weight:600}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+input,select,textarea{font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;width:100%}
+textarea{min-height:80px}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+.btn{min-height:44px;padding:10px 18px;border-radius:999px;border:1px solid var(--brand);background:var(--brand);color:#fff;font-weight:600}
+.btn.ghost{background:transparent;color:var(--brand)}
+.btn.bad{background:transparent;color:var(--bad);border-color:var(--bad)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.top{display:flex;align-items:center;gap:16px;padding:12px clamp(16px,3vw,32px);flex-wrap:wrap;background:linear-gradient(100deg,#141b4d,#1a2a8f 60%,#2340c8);color:#fff}
+.brand{font-weight:700;font-size:18px;display:flex;align-items:center;gap:14px}
+.logo{height:40px;width:auto;background:#fff;border-radius:10px;padding:7px 10px}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--mint);border:2px solid var(--ink)}
+.me{margin-inline-start:auto;font-size:14px;color:#dfe5ff;text-align:end}
+nav{display:flex;gap:4px;padding:0 clamp(16px,3vw,32px);border-bottom:1px solid var(--line);overflow-x:auto}
+nav a{padding:14px 14px;text-decoration:none;color:var(--mut);border-bottom:3px solid transparent;white-space:nowrap;font-weight:500}
+nav a.on{color:var(--brand);border-color:var(--brand)}
+nav a .n{display:inline-block;min-width:22px;padding:0 6px;margin-inline-start:6px;border-radius:999px;background:var(--brand);color:#fff;font-size:13px;text-align:center}
+main{max-width:1240px;margin:0 auto;padding:24px clamp(16px,3vw,32px) 80px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:24px}
+.hero .f{background:var(--field);color:var(--mintInk);padding:24px;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.hero .f .big{font-size:clamp(52px,8vw,84px);font-weight:700;line-height:1}
+.hero .w{padding:20px 24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.kpi b{display:block;font-size:34px;line-height:1.1}
+.kpi span{font-size:14px;color:var(--mut)}
+.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:16px 0}
+.bar>*{flex:1 1 180px}
+.bar>.btn{flex:0 0 auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:start;font-weight:600;font-size:14px;color:var(--mut);padding:10px 8px;border-bottom:2px solid var(--brand)}
+td{padding:12px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.go{cursor:pointer}
+tr.go:hover td{background:var(--soft)}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid var(--line);white-space:nowrap}
+.chip.act{background:light-dark(#dfe7ff,#26307a);color:light-dark(#1a2a8f,#dfe7ff);border-color:transparent}
+.chip.gold{background:var(--gold);color:#141b4d;border-color:var(--gold)}
+.chip.done{background:var(--navy);color:#fff;border-color:var(--navy)}
+.chip.bad{color:var(--bad);border-color:var(--bad)}
+.chip.late{color:var(--warn);border-color:var(--warn)}
+.sub{color:var(--mut);font-size:14px}
+.empty{padding:40px 20px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:12px}
+.card{border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:14px;padding:20px;margin-bottom:20px;background:var(--bg)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.ev{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
+.side{position:sticky;top:16px}
+.score{background:var(--field);color:var(--mintInk);border-radius:14px;padding:20px;margin-bottom:16px}
+.score .big{font-size:64px;font-weight:700;line-height:1}
+.meter{height:10px;border-radius:5px;background:color-mix(in srgb,currentColor 18%,transparent);position:relative;margin:14px 0 6px}
+.meter i{position:absolute;inset:0 auto 0 0;border-radius:5px;background:currentColor}
+.meter i{background:var(--gold)!important}
+.meter u{position:absolute;top:-4px;bottom:-4px;left:80%;width:2px;background:currentColor;opacity:.6}
+.crit td.r{text-align:center;width:52px}
+.crit input[type=radio]{width:22px;height:22px;min-height:0;accent-color:var(--brand);margin:0;cursor:pointer}
+.crit .w{font-weight:700;text-align:center;width:60px}
+.crit .pt{font-weight:700;text-align:center;width:64px}
+.crit td small{display:block;color:var(--mut);font-size:13px}
+.rounds{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.rounds a{padding:8px 14px;border:1px solid var(--line);border-radius:10px;text-decoration:none;font-size:14px}
+.rounds a.on{border-color:var(--brand);border-width:2px;font-weight:600;color:var(--brand)}
+.opt{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+.opt.on{border-color:var(--brand);border-width:2px}
+.opt>label{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:16px;font-weight:600;margin:0;cursor:pointer}
+.opt>label input{width:20px;height:20px;min-height:0;accent-color:var(--brand)}
+.opt .grid2{margin-top:12px}
+.log{list-style:none;padding:0;margin:0;font-size:14px}
+.log li{padding:10px 0 10px 18px;border-left:2px solid var(--line);position:relative}
+.log li::before{content:"";position:absolute;left:-6px;top:15px;width:10px;height:10px;border-radius:50%;background:var(--brand)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.note{padding:12px 14px;border-radius:10px;background:var(--soft);font-size:14px;margin:12px 0}
+.picker{position:relative}
+.picker ul{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--bg);border:1px solid var(--line);border-radius:10px;max-height:240px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.15)}
+.picker li button{width:100%;text-align:start;background:none;border:0;padding:10px;border-radius:8px;min-height:44px}
+.picker li button:hover{background:var(--soft)}
+.picked{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:6px 6px 6px 12px;border:1px solid var(--line);border-radius:8px}
+.picked button{background:none;border:0;color:var(--mut);min-height:32px}
+dialog{border:0;border-radius:16px;padding:0;width:min(720px,94vw);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog form{padding:24px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-size:15px;z-index:20;display:none}
+.ro input,.ro textarea,.ro select{background:var(--soft);border-color:transparent}
+#paper{position:fixed;left:-20000px;top:0}
+.rb span{display:none}
+.mbar{display:none}
+.bars{display:grid;gap:10px;margin:8px 0 4px}
+.brow{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr) 4em;gap:10px;align-items:center;font-size:15px}
+.brow .tr{height:14px;background:var(--soft);border-radius:7px;overflow:hidden}
+.brow .tr i{display:block;height:100%;background:light-dark(#9aa6d8,#4a5596);border-radius:7px}
+.brow .tr i.hi{background:var(--brand)}
+.brow b{text-align:end}
+.tools{display:flex;gap:10px;flex-wrap:wrap}
+.bar>.tools{flex:0 1 auto}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:24px;text-align:center;margin:12px 0}
+.ok{color:light-dark(#0a7a3d,#6ee7a1)}
+.err{color:var(--bad)}
+.dept{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+@media(max-width:600px){
+ .crit thead,.crit tr.tot{display:none}
+ .crit tr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) 52px;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}
+ .crit td{border:0;padding:0}
+ .crit td:first-child{grid-column:1/-1}
+ .crit td.w{display:none}
+ .crit td.r,.crit .pt{width:auto}
+ .crit .pt{align-self:center}
+ .rb{display:block;margin:0;position:relative}
+ .rb input{position:absolute;opacity:0;inset:0}
+ .rb span{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:52px;border:1px solid var(--line);border-radius:10px;font-weight:700;font-size:18px;color:var(--ink);line-height:1.1}
+ .rb span small{font-size:10px;font-weight:500;color:var(--mut)}
+ .rb:has(input:checked) span{background:var(--brand);border-color:var(--brand);color:#fff}
+ .rb:has(input:checked) span small{color:#dfe5ff}
+ .rb:has(input:focus-visible) span{outline:3px solid var(--sky)}
+ .crit .wt{display:inline!important}
+ .card{padding:16px 14px}
+ .mbar{display:flex;position:sticky;top:0;z-index:4;align-items:center;gap:10px;background:var(--field);color:var(--mintInk);margin:0 calc(-1*clamp(16px,3vw,32px)) 12px;padding:10px clamp(16px,3vw,32px);font-size:15px}
+ .mbar b{font-size:24px}
+ .mbar button{margin-inline-start:auto;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;font-weight:600}
+ .brow{grid-template-columns:minmax(0,1fr) 3.5em}.brow .tr{grid-column:1/-1;order:3}
+ main{padding-bottom:40px}
+}
+.crit .wt{display:none;color:var(--mut);font-weight:500;font-size:13px}
+.pg{width:794px;height:1123px;background:#fff;color:#000;padding:44px 48px;font:12px/1.5 "IBM Plex Sans Thai",sans-serif;color-scheme:light;position:relative}
+.pg .pg.auto{height:auto;min-height:1123px}.pg.auto .frame{height:auto;min-height:1035px}
+.frame{border:1.5px solid #000;height:100%;padding:14px 18px;display:flex;flex-direction:column}
+.pg h4{margin:0 0 10px;text-align:center;font-size:16px;font-weight:700;border-bottom:1px solid #000;padding-bottom:8px}
+.pg table{width:100%;border-collapse:collapse;font-size:11.5px}
+.pg td,.pg th{border:1px solid #000;padding:4px 6px;vertical-align:middle;color:#000}
+.pg th{font-weight:700;text-align:center;font-size:12px}
+.pg .c{text-align:center}
+.pg .hd{display:grid;grid-template-columns:120px 1fr 110px 1fr;gap:4px 8px;margin:8px 0}
+.pg .hd b{font-weight:700}
+.pg .rd{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;margin-left:auto;width:340px}
+.pg .bx{display:inline-block;width:14px;height:14px;border:1px solid #000;vertical-align:-2px;margin-right:6px;position:relative}
+.pg .bx.on::after{content:"";position:absolute;left:4px;top:0;width:4px;height:9px;border:solid #000;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.pg .ln{border-bottom:1px dotted #000;display:inline-block;min-width:120px;padding:0 6px;text-align:center}
+.pg .ln.w{display:block;text-align:left;min-height:22px;margin:4px 0}
+.pg .sg{display:grid;grid-template-columns:1fr 1fr;gap:18px 30px;margin-top:auto}
+.pg .sg div{text-align:center}
+.pg .sm{font-size:10.5px}
+.pg small{font-size:10px}
+
+@media(max-width:900px){.ev{grid-template-columns:minmax(0,1fr)}.side{position:static}.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.stack tr{border-bottom:1px solid var(--line)}.crit td.r{width:36px;padding:8px 2px}.crit .w,.crit .pt{width:44px}.hero .w{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+
+[hidden]{display:none!important}
+.top{position:relative}
+.bell{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;min-height:44px;min-width:44px;padding:0 12px;justify-content:center}
+.bell b{background:var(--gold);color:#141b4d;border-radius:999px;padding:0 7px;font-size:13px}
+.np{position:absolute;right:clamp(16px,3vw,32px);top:calc(100% - 4px);z-index:30;width:min(400px,92vw);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.22);max-height:70vh;overflow:auto}
+.nph{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.nph button{background:none;border:0;color:var(--brand);font-weight:600;min-height:36px}
+.nps{padding:8px 16px 4px;font-size:13px;color:var(--mut);font-weight:600}
+.np a{display:block;padding:10px 16px;border-bottom:1px solid var(--line);text-decoration:none;font-size:15px}
+.np a small{display:block;color:var(--mut);font-size:13px}
+.np a.new{background:light-dark(#eef2ff,#1a2260)}
+.np a.late{color:var(--bad)}
+.np a:hover{background:var(--soft)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:8px 0 28px}
+.tile{display:flex;flex-direction:column;gap:2px;text-decoration:none;border-radius:16px;padding:18px;background:var(--soft);border:1px solid var(--line);font-size:14px;color:var(--mut)}
+.tile b{font-size:40px;line-height:1.1;color:var(--brand)}
+.tile span:first-child{color:var(--ink);font-weight:600;font-size:15px}
+.tile.main{background:var(--field);border:0;color:#dfe5ff}
+.tile.main b,.tile.main span:first-child{color:#fff}
+.tile:hover{border-color:var(--brand)}
+.prog{height:10px;background:var(--soft);border-radius:5px;overflow:hidden;margin:10px 0 4px}
+.prog i{display:block;height:100%;background:var(--brand);border-radius:5px}
+.rcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:12px 0 20px}
+.rcard{display:flex;flex-direction:column;gap:6px;text-decoration:none;border:1px solid var(--line);border-radius:14px;padding:16px}
+.rcard:hover{border-color:var(--brand)}
+.rcard .rs{font-size:24px;font-weight:700;color:var(--brand)}
+.rcard .rs small{font-size:13px;font-weight:500;color:var(--mut)}
+.chk{width:22px;height:22px;min-height:0;accent-color:var(--brand);margin:0}
+.calh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);margin-top:12px}
+.cal>div{border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-height:96px;padding:6px;font-size:13px}
+.cal .wd{min-height:0;font-weight:600;color:var(--mut);text-align:center;background:var(--soft)}
+.cal .out{background:var(--soft);color:var(--mut)}
+.cal .dl{display:none}
+.cal .td .n{background:var(--brand);color:#fff;border-radius:999px;padding:0 7px}
+.cal a{display:block;margin-top:4px;padding:3px 6px;border-radius:6px;text-decoration:none;background:light-dark(#dfe7ff,#26307a);font-size:12px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal a.late{background:light-dark(#ffe1e5,#5a1020)}
+.cal a.done{background:var(--navy);color:#fff}
+.calnone{margin-top:12px}
+.srow{padding:8px 0;border-bottom:1px solid var(--line)}
+.sbtn{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:6px 0 4px;max-width:460px}
+.sbtn .rb{display:block;position:relative;margin:0}
+.sbtn .rb input{position:absolute;opacity:0;inset:0}
+.sbtn .rb span{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:52px;border:1px solid var(--line);border-radius:10px;font-weight:700;font-size:18px;line-height:1.1}
+.sbtn .rb span small{font-size:10px;font-weight:500;color:var(--mut)}
+.sbtn .rb:has(input:checked) span{background:var(--brand);border-color:var(--brand);color:#fff}
+.sbtn .rb:has(input:checked) span small{color:#dfe5ff}
+.sbtn .rb:has(input:focus-visible) span{outline:3px solid var(--sky)}
+.crit small.self{color:var(--brand);font-weight:600}
+.trow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) 90px auto;gap:8px;align-items:end;padding:10px 0;border-bottom:1px solid var(--line)}
+.trow.r{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+.mini{display:flex;gap:4px}
+.mini button{min-height:44px;min-width:44px;border:1px solid var(--line);background:var(--bg);border-radius:8px}
+.mini button:disabled{opacity:.35}
+@media(max-width:600px){
+ nav{position:fixed;bottom:0;left:0;right:0;z-index:10;background:var(--bg);border-top:1px solid var(--line);border-bottom:0;padding:0 4px env(safe-area-inset-bottom)}
+ nav a{padding:12px 10px;font-size:14px;border-bottom:0;border-top:3px solid transparent}
+ nav a.on{border-top-color:var(--brand)}
+ body{padding-bottom:64px}
+ .cal{display:block;border:0}
+ .cal .wd,.cal .out,.cal .e{display:none}
+ .cal>div{min-height:0;border:0;border-bottom:1px solid var(--line);padding:10px 0}
+ .cal .n{display:none}.cal .dl{display:block;font-weight:600}
+ .cal a{white-space:normal;font-size:14px;padding:8px 10px}
+ .trow,.trow.r{grid-template-columns:minmax(0,1fr) 90px}
+ .trow>div:nth-child(2){grid-column:1/-1;order:3}
+ .trow .mini{grid-column:1/-1;order:4}
+ .tile b{font-size:32px}
+}
+
+a.btn{text-decoration:none}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin:8px 0}
+.fcard{display:flex;flex-direction:column;gap:6px;align-items:flex-start;text-decoration:none;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
+a.fcard:hover{border-color:var(--brand)}
+.fcard b{font-size:17px}.fcard .btn{margin-top:auto}
+.grade{display:inline-block;min-width:26px;text-align:center;padding:0 7px;border-radius:7px;background:var(--navy);color:#fff;font-weight:700;font-size:14px}
+.cks{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
+.ckl{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-weight:500;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.ckl small{display:block;color:var(--mut);font-weight:400;font-size:13px}
+.ckl .chk{margin-top:2px;flex:0 0 auto}
+.cklist{display:grid;gap:6px;max-height:50vh;overflow:auto;margin:8px 0}
+.trow.f{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.6fr) 84px auto}
+.trow.q{grid-template-columns:minmax(0,1fr) auto}
+.trow.g{grid-template-columns:90px minmax(0,1fr) 140px auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0}
+.kpis>div{background:var(--soft);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column}
+.kpis b{font-size:28px;color:var(--brand)}.kpis span{color:var(--mut);font-size:14px}
+.rvl{display:flex;flex-wrap:wrap;gap:6px}
+.rvc{font-size:13px;padding:4px 9px;border-radius:999px;background:light-dark(#dfe7ff,#26307a);text-decoration:none;white-space:nowrap}
+.rvc.done{background:var(--navy);color:#fff}.rvc.late{background:light-dark(#ffe1e5,#5a1020)}
+.btn.sm{min-height:40px;padding:0 12px;font-size:14px}
+.crit tr.sec td{background:var(--soft);font-weight:700;color:var(--navy)}
+.dot5{display:inline-block;width:60px;height:8px;border-radius:4px;background:var(--soft);vertical-align:middle;overflow:hidden}
+.dot5 i{display:block;height:100%;background:var(--brand)}
+.sum360 td,.sum360 th{white-space:nowrap}.sum360 td:first-child{white-space:normal;min-width:200px}
+.qa{margin:6px 0;line-height:1.6}
+small.self{display:block;color:var(--brand);font-weight:600;font-size:13px;margin-top:4px}
+.legend{margin-inline-start:12px;white-space:nowrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;background:light-dark(#dfe7ff,#26307a);margin:0 4px 0 10px;vertical-align:-1px}
+.legend i.cy,.cal a.cyc{background:light-dark(#fff1cc,#4a3a10)}
+.cal a.cyc.done{background:var(--navy);color:#fff}.cal a.cyc.late{background:light-dark(#ffe1e5,#5a1020)}
+@media(max-width:600px){.trow.f{grid-template-columns:minmax(0,1fr) 84px}.trow.f>div:nth-child(1){grid-column:1/-1}.trow.f>div:nth-child(3){grid-column:1/-1;order:3}.trow.f .mini{grid-column:1/-1;order:4}.trow.g{grid-template-columns:70px minmax(0,1fr)}.trow.g>div:nth-child(3){grid-column:1/2}}
+
+/* ---------- login gate ---------- */
+body.gated{overflow:hidden}
+.gate{position:fixed;inset:0;z-index:50;overflow-y:auto;overflow-x:hidden;color:#fff;color-scheme:dark;display:flex;flex-direction:column;
+ background:radial-gradient(1100px 700px at 78% 30%,rgba(40,110,255,.55),transparent 60%),radial-gradient(900px 600px at 10% 110%,rgba(20,60,200,.45),transparent 60%),linear-gradient(120deg,#050b2e 0%,#0a1a5c 45%,#0f2f9e 75%,#1546d0 100%)}
+.gate[hidden]{display:none}
+.gate::before,.gate::after{content:"";position:absolute;border:1px solid rgba(120,170,255,.22);border-radius:50%;pointer-events:none}
+.gate::before{width:900px;height:900px;left:-520px;bottom:-560px}
+.gate::after{width:1300px;height:1300px;left:-760px;bottom:-900px;border-color:rgba(120,170,255,.12)}
+.g-top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:clamp(16px,3.2vw,44px) clamp(16px,3.5vw,58px) 0;position:relative;z-index:1}
+.g-logo{background:#fff;border-radius:18px;padding:clamp(10px,1.2vw,16px) clamp(14px,1.6vw,22px);box-shadow:0 10px 30px rgba(0,0,20,.35);line-height:0}
+.g-logo img{height:clamp(40px,5vw,66px);width:auto;display:block}
+.g-hr{min-height:44px;padding:8px 26px;border-radius:12px;border:1.5px solid rgba(255,255,255,.9);background:rgba(255,255,255,.04);color:#fff;font-weight:700;font-size:17px;white-space:nowrap}
+.g-hr:hover{background:rgba(255,255,255,.12)}
+.g-main{flex:1 0 auto;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(360px,1fr);gap:clamp(24px,4vw,72px);align-items:center;padding:clamp(24px,4vw,56px) clamp(16px,8.5vw,144px) clamp(24px,3vw,40px) clamp(16px,11.5vw,192px);position:relative;z-index:1}
+.g-eyebrow{margin:0 0 clamp(14px,2vw,26px);color:#e8c46d;font-weight:700;letter-spacing:.2em;font-size:clamp(13px,1.55vw,26px)}
+.g-title{margin:0;font-family:"Prompt","IBM Plex Sans Thai",sans-serif;font-weight:700;font-size:clamp(44px,5.4vw,100px);line-height:1.08;letter-spacing:-.01em}
+.g-title span{display:block;color:#5ec8ff}
+.g-lead{margin:clamp(16px,2.4vw,40px) 0 clamp(18px,2.6vw,44px);font-size:clamp(17px,1.95vw,31px);line-height:1.5;color:#f1f4ff}
+.g-values{margin:0;color:#e8c46d;font-weight:700;letter-spacing:.16em;font-size:clamp(14px,1.6vw,26px)}
+.g-values i{font-style:normal;margin:0 .45em}
+.g-card{width:100%;max-width:612px;justify-self:end;background:linear-gradient(180deg,rgba(14,26,80,.82),rgba(10,20,66,.9));border:1px solid rgba(120,160,255,.45);border-radius:28px;padding:clamp(24px,2.6vw,40px) clamp(20px,3.2vw,52px) clamp(22px,2.4vw,34px);box-shadow:0 30px 80px rgba(0,0,30,.45),inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(6px)}
+.g-lock{width:80px;height:80px;margin:0 auto 14px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(180deg,#2f6bff,#1a4fe0);box-shadow:0 10px 26px rgba(30,90,255,.45)}
+.g-card h2{text-align:center;font-family:"Prompt","IBM Plex Sans Thai",sans-serif;font-size:clamp(30px,2.6vw,42px);font-weight:700;margin:0}
+.g-sub{text-align:center;color:#d6dcf5;margin:8px 0 22px;font-size:clamp(14px,1.1vw,17px)}
+.g-f{margin-bottom:18px}
+.g-f>span{display:block;font-weight:700;font-size:16px;margin-bottom:8px;color:#fff}
+.g-box{display:flex;align-items:center;gap:10px;min-height:52px;border-radius:10px;border:1px solid rgba(170,190,255,.55);background:rgba(8,16,56,.55);padding:10px 18px;color:#e9edff;font-size:17px}
+.g-box .muted{color:#aeb7dc}
+.g-box b{font-weight:600}
+.g-msg{margin:-4px 0 12px;font-size:15px;line-height:1.5;border-radius:10px;padding:10px 14px}
+.g-msg:empty{display:none}
+.g-msg.err{background:rgba(255,80,100,.14);border:1px solid rgba(255,120,140,.55);color:#ffd5dc}
+.g-msg.warn{background:rgba(232,196,109,.12);border:1px solid rgba(232,196,109,.55);color:#ffeec4}
+.g-msg.ok{background:rgba(94,200,255,.1);border:1px solid rgba(94,200,255,.4);color:#dff4ff}
+.g-link{display:block;margin:0 0 18px auto;background:none;border:0;color:#5ec8ff;font-size:16px;font-weight:500;min-height:36px;padding:0}
+.g-link:hover{text-decoration:underline}
+.g-btn{width:100%;min-height:58px;border:0;border-radius:10px;background:linear-gradient(180deg,#2a7bff,#1257f0);color:#fff;font-size:22px;font-weight:700;box-shadow:0 10px 28px rgba(20,90,255,.45);display:flex;align-items:center;justify-content:center;gap:10px}
+.g-btn:hover:not(:disabled){filter:brightness(1.08)}
+.g-btn:disabled{opacity:.6;cursor:not-allowed}
+.spin{width:20px;height:20px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spin .8s linear infinite;flex:0 0 auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.g-only{display:flex;align-items:center;gap:16px;margin-top:22px;color:#e3e8ff;font-size:16px;white-space:nowrap}
+.g-only::before,.g-only::after{content:"";flex:1;height:1px;background:rgba(220,228,255,.75)}
+.g-copy{text-align:center;color:#e4e8fb;padding:8px 16px clamp(18px,2.6vw,40px);font-size:clamp(13px,1.1vw,18px);position:relative;z-index:1}
+.cdl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:12px 0}
+.cdl dt{color:var(--mut)}.cdl dd{margin:0;font-weight:600}
+@media(max-width:1099px){
+ .g-main{grid-template-columns:1fr;justify-items:center;text-align:center;padding:28px clamp(16px,6vw,56px) 24px}
+ .g-hero{max-width:640px}.g-card{width:100%;max-width:520px;text-align:start;justify-self:center}
+ .g-title{font-size:clamp(40px,8vw,72px)}
+}
+@media(max-width:560px){
+ .g-top{padding:14px 14px 0}.g-hr{padding:8px 14px;font-size:15px}
+ .g-main{padding:18px 14px 16px;gap:22px}
+ .g-eyebrow{letter-spacing:.14em}.g-title{font-size:clamp(36px,11vw,46px)}
+ .g-lead{font-size:16px;margin:12px 0 14px}.g-lead br{display:none}
+ .g-values{font-size:13px;letter-spacing:.1em}.g-values i{margin:0 .4em}
+ .g-card{border-radius:22px;padding:22px 16px}.g-lock{width:64px;height:64px}
+ .g-btn{min-height:54px;font-size:20px}.g-only{font-size:14px}
+ .gate::before{width:520px;height:520px;left:-320px;bottom:-330px}.gate::after{display:none}
+}
+@media(prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body class="gated">
+<div class="gate" id="gate">
+ <div class="g-top"><div class="g-logo"><img src="logo-full.jpg" alt="PENS บริษัท เพนส์ มาร์เก็ตติ้ง แอนด์ ดิสทริบิวชั่น จำกัด" width="960" height="290"></div><button class="g-hr" id="gHr" type="button">ติดต่อ HR</button></div>
+ <div class="g-main">
+  <section class="g-hero" lang="th"><p class="g-eyebrow" lang="en">EMPLOYEE EVALUATION SYSTEM</p><h1 class="g-title">ระบบประเมิน<span>พนักงาน</span></h1>
+   <p class="g-lead">บริหารและติดตามผลการปฏิบัติงาน<br>เพื่อการพัฒนาบุคลากรและการเติบโตขององค์กร</p>
+   <p class="g-values" lang="en">WOW <i aria-hidden="true">•</i> INTEGRITY <i aria-hidden="true">•</i> NURTURE</p></section>
+  <section class="g-card" aria-labelledby="gH">
+   <div class="g-lock" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="11" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.3" r="1.3" fill="#fff"/><path d="M12 16.5v1.8"/></svg></div>
+   <h2 id="gH">เข้าสู่ระบบ</h2>
+   <p class="g-sub">ยินดีต้อนรับ ระบบยืนยันตัวตนด้วยบัญชีผู้ใช้ Claude ขององค์กรคุณ</p>
+   <div class="g-f"><span id="gL1">บัญชีผู้ใช้งาน</span><div class="g-box" id="gAcct" aria-labelledby="gL1"><span class="spin" aria-hidden="true"></span><span class="muted">กำลังตรวจสอบบัญชี…</span></div></div>
+   <div class="g-f"><span id="gL2">สิทธิ์การใช้งาน</span><div class="g-box" id="gRole" aria-labelledby="gL2"><span class="muted">—</span></div></div>
+   <div class="g-msg" id="gMsg" role="status" aria-live="polite"></div>
+   <button class="g-link" id="gHelp" type="button">เข้าใช้งานไม่ได้?</button>
+   <button class="g-btn" id="gGo" type="button" disabled><span class="spin" aria-hidden="true"></span>กำลังตรวจสอบ…</button>
+   <div class="g-only">สำหรับบุคลากร PENS เท่านั้น</div>
+  </section>
+ </div>
+ <footer class="g-copy" lang="en">© 2026 PENS Marketing &amp; Distribution Co., Ltd.</footer>
+</div>
+<header class="top">
+  <div class="brand"><img src="logo.png" alt="PENS" class="logo">ระบบประเมินพนักงาน</div>
+  <div class="me" id="me">กำลังเชื่อมต่อ…</div>
+  <button class="bell" id="bellBtn" type="button" aria-label="การแจ้งเตือน" hidden></button>
+  <div class="np" id="np" hidden></div>
+</header>
+<nav id="nav"></nav>
+<main id="app"><div class="empty">กำลังโหลดข้อมูล…</div></main>
+<div class="toast" id="toast"></div>
+<div id="paper" aria-hidden="true"></div>
+
+<dialog id="dlg"><form id="empForm" method="dialog"></form></dialog>
+
+<script>
+{
+const DEF_CRIT=[
+ {t:'คุณภาพของงานที่ปฏิบัติ',d:'ความละเอียดรอบคอบและความถูกต้องของงานที่ปฏิบัติได้',w:20},
+ {t:'ปริมาณงานที่ปฏิบัติ',d:'ปริมาณงานที่ทำได้ในระยะเวลาที่กำหนด',w:20},
+ {t:'ความรู้ความเข้าใจในการปฏิบัติงาน',d:'การเรียนรู้งาน ความสามารถในการทำงานตามหน้าที่และคำสั่ง',w:15},
+ {t:'ความรับผิดชอบต่อหน้าที่การงานที่ได้รับมอบหมาย',d:'ความตั้งใจในการทำงาน ความระมัดระวัง ความวางใจได้ และความตรงต่อเวลา',w:15},
+ {t:'ความขยันหมั่นเพียร',d:'ความขยัน ความกระตือรือร้น ความมานะพยายาม การเอาใจใส่งานในหน้าที่',w:10},
+ {t:'การทำงานร่วมกับผู้อื่น',d:'อุปนิสัย ความสัมพันธ์ต่อผู้บังคับบัญชาและผู้ร่วมงานอื่นๆ และการประสานงาน',w:10},
+ {t:'การประพฤติตามระเบียบวินัย',d:'การปฏิบัติตามกฎระเบียบของบริษัทและหน่วยงาน',w:5},
+ {t:'สภาพการมาปฏิบัติงาน',d:'การมาทำงาน ขาด ลา มาสาย',w:5}];
+let CRIT=DEF_CRIT;
+const SCALE={5:'ดีมาก',4:'ดี',3:'พอใช้',2:'ปรับปรุง',1:'ต้องปรับปรุงอย่างมาก'};
+const DEF_ROUNDS=[{n:1,days:60,off:59},{n:2,days:90,off:89},{n:3,days:119,off:119}];
+let ROUNDS=DEF_ROUNDS;
+let PASS=80;
+const DEF_TPL={v:'default',name:'แบบประเมินทดลองงาน (ตามฟอร์มกระดาษ)',crit:DEF_CRIT,pass:80,rounds:DEF_ROUNDS};
+let TPL=DEF_TPL;
+const tplOf=ev=>ev?.tpl||DEF_TPL;
+const useTpl=ev=>{const t=tplOf(ev);CRIT=t.crit;PASS=t.pass;ROUNDS=t.rounds;return t};
+const useCur=()=>useTpl({tpl:TPL});
+const rdays=ev=>(tplOf(ev).rounds[ev.round-1]||{}).days||'';
+const ATT=[['late','มาสาย'],['absent','ขาดงาน'],['personal','ลากิจ'],['sick','ลาป่วย'],['other','ลาอื่นๆ']];
+const ST={pending:['ยังไม่เริ่ม',''],draft:['กำลังประเมิน','act'],returned:['ส่งกลับแก้ไข','late'],submitted:['รออนุมัติ','act'],approved:['รอพนักงานรับทราบ','act'],acknowledged:['รอ HR ปิดรอบ','act'],closed:['เสร็จสิ้น','done'],skipped:['ไม่ต้องประเมิน','']};
+const DEC={pass:'ผ่านทดลองงาน บรรจุเป็นพนักงานประจำ',extend:'ทดลองงานต่อ ประเมินผลครั้งต่อไป',fail:'ไม่ผ่านทดลองงาน สิ้นสุดการทำงาน'};
+const EST={probation:'ทดลองงาน',passed:'ผ่าน/บรรจุแล้ว',failed:'ไม่ผ่าน',regular:'พนักงานประจำ'};
+
+const $=i=>document.getElementById(i);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pd=s=>{if(!s)return null;const[y,m,d]=String(s).split('-').map(Number);return y?new Date(y,m-1,d):null};
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const today=()=>ymd(new Date());
+const th=s=>{const d=pd(s);return d?d.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}):'-'};
+const thL=s=>{const d=pd(s);return d?d.toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'}):'-'};
+const ts=iso=>iso?new Date(iso).toLocaleString('th-TH',{day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+const daysTo=s=>Math.round((pd(s)-pd(today()))/864e5);
+const money=n=>n===''||n==null||isNaN(n)?'':Number(n).toLocaleString('th-TH');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pct=sc=>{let t=0,all=true;CRIT.forEach((c,i)=>{const v=+sc?.[i+1];if(v)t+=c.w*v/5;else all=false});return{v:Math.round(t*100)/100,all}};
+const pctOf=e=>{useTpl(e);const p=pct(e.scores);return{...p,ok:p.v>=PASS}};
+const evsOf=id=>[...evals.values()].filter(e=>e.empId===id).sort((a,b)=>a.round-b.round);
+
+let db=null,user=null,me=null,admin=false,canWrite=null,dl=null;
+const emps=new Map(),evals=new Map(),pays=new Map(),payAsk=new Set();
+const names={};const asked=new Set();
+let deptCfg={},filtP={q:'',d:'',s:''},impRows=null,rep={y:'',d:''};
+let loaded={e:false,v:false},draft=null,draftId=null,dirty=false,payDirty=false,filt={q:'',s:'',d:''};
+
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2600)}
+function nm(id){if(!id)return '';if(!(id in names)&&!asked.has(id))needNames([id]);return names[id]||'…'}
+let nameQ=[],nameT=0;
+function needNames(ids){ids.forEach(i=>{if(i&&!asked.has(i)){asked.add(i);nameQ.push(i)}});clearTimeout(nameT);nameT=setTimeout(async()=>{const q=nameQ;nameQ=[];if(!q.length||!user)return;try{const ps=await user.profiles(q);q.forEach(i=>names[i]=ps?.[i]?.name||'ผู้ใช้ไม่ทราบชื่อ')}catch{q.forEach(i=>names[i]='ผู้ใช้ไม่ทราบชื่อ')}softRender()},30)}
+
+function rolesFor(emp){const r=[];if(!emp)return r;if(emp.supervisorId===me)r.push('sup');if(emp.approverId===me)r.push('app');if(emp.userId===me)r.push('emp');if(admin)r.push('hr');return r}
+function actorOf(ev,emp){switch(ev.status){case 'pending':case 'draft':case 'returned':return 'sup';case 'submitted':return 'app';case 'approved':return emp?.userId?'emp':'hr';case 'acknowledged':return 'hr';default:return null}}
+function needsMe(ev){const emp=emps.get(ev.empId);if(!emp||emp.status!=='probation'&&!['approved','acknowledged'].includes(ev.status))return false;const r=rolesFor(emp);if(r.includes('emp')&&!ev.self?.at&&['pending','draft'].includes(ev.status)&&daysTo(ev.due)<=14&&emp.status==='probation')return true;const a=actorOf(ev,emp);if(!a)return false;if(a==='sup'&&ev.status==='pending'&&daysTo(ev.due)>14)return false;return r.includes(a)}
+function chip(s){const[x,c]=ST[s]||[s,''];return `<span class="chip ${c}">${esc(x)}</span>`}
+function dueChip(ev){if(['closed','skipped'].includes(ev.status))return '';const d=daysTo(ev.due);if(d<0)return `<span class="chip bad">เลยกำหนด ${-d} วัน</span>`;if(d<=14)return `<span class="chip late">อีก ${d} วัน</span>`;return ''}
+function evList(){return [...evals.values()].filter(e=>emps.has(e.empId))}
+
+/* ---------- routing ---------- */
+function route(){const h=decodeURIComponent(location.hash.slice(1));const pre=[['ev-','ev'],['emp-','emp'],['rv-','rv'],['cy-','cy'],['cr-','cr'],['form-','form']];for(const[p,v]of pre)if(h.startsWith(p))return{v,id:h.slice(p.length)};if(['my','mine','approve','calendar','overview','people','reports','settings','forms','cycles'].includes(h))return{v:h};return{v:'my'}}
+addEventListener('hashchange',()=>{bellOpen=false;dirty=false;rdraft=null;if(!location.hash.startsWith('#form-'))fD=null;payDirty=false;draft=null;render();scrollTo(0,0)});
+
+function renderNav(){const r=route().v;const all=evList();const rv=rvList();const items=[['my','หน้าแรก',all.filter(needsMe).length+rv.filter(rvNeedsMe).length]];
+ if(myEmps().length)items.push(['mine','ผลประเมินของฉัน']);
+ if(isApproverAny())items.push(['approve','อนุมัติ',all.filter(e=>e.status==='submitted'&&canApprove(e)).length+rv.filter(canApproveRv).length]);
+ if(admin||isSupAny())items.push(['calendar','ปฏิทิน']);
+ if(admin)items.push(['cycles','รอบประเมิน'],['forms','แบบฟอร์ม'],['overview','ทดลองงาน'],['people','ทะเบียนพนักงาน'],['reports','รายงาน']);
+ const on={ev:admin?'overview':'my',emp:admin?'people':'my',rv:admin?'cycles':'my',cy:'cycles',cr:admin?'cycles':'my',form:'forms',settings:'forms'}[r]||r;
+ if($('meRole')&&!admin&&canWrite!==false)$('meRole').textContent=[isApproverAny()&&'ผู้อนุมัติ',isSupAny()&&'ผู้ประเมิน',myEmps().length&&'พนักงาน'].filter(Boolean).join(' · ')||'ผู้ใช้งาน';
+ $('nav').innerHTML=items.map(([k,t,n])=>`<a href="#${k}" class="${on===k?'on':''}">${t}${n?`<span class="n">${n}</span>`:''}</a>`).join('');renderBell()}
+function softRender(){const v=route().v;if((v==='ev'||v==='rv')&&dirty){renderNav();return}if(v==='form'&&document.activeElement?.closest?.('#app input,#app textarea,#app select')){renderNav();return}render()}
+function render(){
+ gateUpdate();
+ useCur();renderNav();
+ if(!db){return}
+ if(!loaded.e||!loaded.v){$('app').innerHTML='<div class="empty">กำลังโหลดข้อมูล…</div>';return}
+ const r=route();
+ if(r.v==='ev')return renderEval(r.id);
+ if(r.v==='rv')return renderRv(r.id);
+ if(r.v==='cr'){const[c,e]=r.id.split('~');return renderCycResult(c,e)}
+ if(r.v==='cy'&&admin)return renderCycle(r.id);
+ if(r.v==='form'&&admin)return renderFormEdit(r.id);
+ if(r.v==='forms'&&admin)return renderForms();
+ if(r.v==='cycles'&&admin)return renderCycles();
+ if(r.v==='overview'&&admin)return renderOverview();
+ if(r.v==='people'&&admin)return renderPeople();
+ if(r.v==='reports'&&admin)return renderReports();
+ if(r.v==='settings'&&admin)return renderSettings();
+ if(r.v==='mine')return renderMine();
+ if(r.v==='approve')return renderApprove();
+ if(r.v==='calendar')return renderCalendar();
+ if(r.v==='emp')return renderProfile(r.id);
+ renderMy();
+}
+
+/* ---------- my tasks ---------- */
+function evRow(ev,showActor){const emp=emps.get(ev.empId)||{};const p=pctOf(ev);const a=actorOf(ev,emp);const who={sup:'ผู้บังคับบัญชา',app:'ผู้อนุมัติ',emp:'พนักงาน',hr:'HR'}[a]||'-';
+ return `<tr class="go" data-go="${esc(ev.id)}"><td><b>${esc(emp.name)}</b><div class="sub">${esc(emp.code)} · ${esc(emp.position)}</div></td><td>ครั้งที่ ${ev.round} (ครบ ${rdays(ev)} วัน)<div class="sub">${th(ev.due)}</div></td><td>${chip(ev.status)} ${dueChip(ev)}</td>${showActor?`<td>${esc(who)}</td>`:''}<td>${p.v&&seeRes(ev,emp)?`<b>${p.v}%</b>`:'-'}</td></tr>`}
+function renderMy(){
+ const all=evList();
+ const todo=all.filter(needsMe).sort((a,b)=>a.due.localeCompare(b.due));
+ const rtodo=rvList().filter(rvNeedsMe).sort((a,b)=>a.due.localeCompare(b.due));
+ const mine=all.filter(e=>{const r=rolesFor(emps.get(e.empId)).filter(x=>x!=='hr');return r.length&&!todo.includes(e)&&e.status!=='pending'&&e.status!=='skipped'}).sort((a,b)=>b.due.localeCompare(a.due));
+ const rmine=rvList().filter(r=>r.raterId===me&&!rtodo.includes(r)).sort((a,b)=>b.due.localeCompare(a.due)).slice(0,20);
+ const head=`<thead><tr><th>พนักงาน</th><th>รอบประเมิน</th><th>สถานะ</th><th>คะแนน</th></tr></thead>`;const n=todo.length+rtodo.length;
+ $('app').innerHTML=`${homeTiles()}<h1>งานของฉัน</h1><p class="sub">${n?`มี ${n} รายการที่รอคุณดำเนินการ`:'ไม่มีรายการที่รอคุณดำเนินการ'}</p>
+ ${rtodo.length?`<h2 style="margin:20px 0 8px">แบบประเมิน</h2>${rvTable(rtodo)}`:''}
+ ${todo.length?`${rtodo.length?'<h2 style="margin:28px 0 8px">ประเมินทดลองงาน</h2>':''}<div class="scroll"><table class="stack">${head}<tbody>${todo.map(e=>evRow(e)).join('')}</tbody></table></div>`:''}
+ ${n?'':`<div class="empty">ยังไม่มีงานค้าง งานจะขึ้นที่นี่เมื่อ HR เปิดรอบประเมิน เมื่อรอบทดลองงานใกล้ครบกำหนด 14 วัน หรือเมื่อมีคนส่งต่อมาให้คุณ${admin?'<br><br><a class="btn ghost" href="#cycles">ไปที่รอบประเมิน</a>':''}</div>`}
+ ${mine.length||rmine.length?`<h2 style="margin:36px 0 8px">ที่เกี่ยวข้องกับฉัน</h2>${rmine.length?rvTable(rmine):''}${mine.length?`<div class="scroll" style="margin-top:12px"><table class="stack">${head}<tbody>${mine.map(e=>evRow(e)).join('')}</tbody></table></div>`:''}`:''}`;
+}
+/* ---------- overview ---------- */
+function renderOverview(){
+ const all=evList();const es=[...emps.values()];
+ const prob=es.filter(e=>e.status==='probation').length;
+ const open=all.filter(e=>!['closed','skipped'].includes(e.status));
+ const soon=open.filter(e=>daysTo(e.due)<=14).length;
+ const late=open.filter(e=>daysTo(e.due)<0).length;
+ const wait=all.filter(e=>e.status==='submitted').length;
+ const passed=es.filter(e=>e.status==='passed').length,failed=es.filter(e=>e.status==='failed').length;
+ const depts=[...new Set(es.map(e=>e.dept).filter(Boolean))].sort();
+ let rows=all.filter(e=>e.status!=='skipped');
+ const q=filt.q.trim().toLowerCase();
+ if(q)rows=rows.filter(e=>{const m=emps.get(e.empId);return (m.name+' '+m.code+' '+m.position).toLowerCase().includes(q)});
+ if(filt.s==='open')rows=rows.filter(e=>!['closed'].includes(e.status));else if(filt.s)rows=rows.filter(e=>e.status===filt.s);
+ if(filt.d)rows=rows.filter(e=>emps.get(e.empId).dept===filt.d);
+ rows.sort((a,b)=>a.due.localeCompare(b.due));
+ $('app').innerHTML=`<section class="hero"><div class="f"><span>ครบกำหนดประเมินภายใน 14 วัน</span><div class="big">${soon}</div><span>${late?`ในนี้เลยกำหนดแล้ว ${late} รอบ`:'ยังไม่มีรอบที่เลยกำหนด'}</span></div>
+ <div class="w"><div class="kpi"><b>${prob}</b><span>พนักงานระหว่างทดลองงาน</span></div><div class="kpi"><b>${wait}</b><span>รอผู้อนุมัติ</span></div><div class="kpi"><b>${passed}</b><span>ผ่าน/บรรจุแล้ว</span></div><div class="kpi"><b>${failed}</b><span>ไม่ผ่านทดลองงาน</span></div></div></section>
+ <h2>รอบการประเมินทั้งหมด</h2>
+ <div class="bar"><div><label for="fq">ค้นหา</label><input id="fq" value="${esc(filt.q)}" placeholder="ชื่อ รหัส หรือตำแหน่ง"></div>
+ <div><label for="fs">สถานะ</label><select id="fs"><option value="">ทั้งหมด</option><option value="open">ยังไม่เสร็จ</option>${Object.entries(ST).filter(([k])=>k!=='skipped').map(([k,[t]])=>`<option value="${k}">${t}</option>`).join('')}</select></div>
+ <div><label for="fd">แผนก/ฝ่าย</label><select id="fd"><option value="">ทุกแผนก</option>${depts.map(d=>`<option>${esc(d)}</option>`).join('')}</select></div></div>
+ ${rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>พนักงาน</th><th>รอบประเมิน</th><th>สถานะ</th><th>ผู้ดำเนินการถัดไป</th><th>คะแนน</th></tr></thead><tbody>${rows.map(e=>evRow(e,true)).join('')}</tbody></table></div>`:`<div class="empty">${emps.size?'ไม่พบรอบประเมินตามตัวกรอง':'ยังไม่มีพนักงานในระบบ เพิ่มพนักงานทดลองงานได้ที่ทะเบียนพนักงาน'}</div>`}`;
+ $('fs').value=filt.s;$('fd').value=filt.d;
+}
+
+/* ---------- people ---------- */
+function renderPeople(){
+ const all=[...emps.values()];
+ const depts=[...new Set(all.map(e=>e.dept).filter(Boolean))].sort();
+ let es=all;const q=filtP.q.trim().toLowerCase();
+ if(q)es=es.filter(e=>(e.name+' '+e.code+' '+e.position).toLowerCase().includes(q));
+ if(filtP.d)es=es.filter(e=>e.dept===filtP.d);
+ if(filtP.s)es=es.filter(e=>e.status===filtP.s);
+ es.sort((a,b)=>(b.start||'').localeCompare(a.start||''));
+ const nd=Object.keys(deptCfg).length;
+ $('app').innerHTML=`<div class="bar" style="margin-top:0;align-items:center"><h1 style="flex:1 1 auto">ทะเบียนพนักงานทดลองงาน</h1><div class="tools"><button class="btn" id="addEmp" type="button">+ เพิ่มพนักงาน</button><button class="btn ghost" id="impBtn" type="button">นำเข้าจาก Excel</button><button class="btn ghost" id="deptBtn" type="button">ผู้อนุมัติประจำแผนก${nd?` (${nd})`:''}</button></div></div>
+ <p class="sub">เมื่อเพิ่มพนักงาน ระบบจะสร้างรอบประเมิน 60, 90 และ 119 วันให้อัตโนมัติ และใส่ผู้ประเมิน/ผู้อนุมัติตามค่าประจำแผนกถ้าเว้นว่างไว้</p>
+ <div class="bar"><div><label for="xq">ค้นหา</label><input id="xq" value="${esc(filtP.q)}" placeholder="ชื่อ รหัส หรือตำแหน่ง"></div>
+ <div><label for="xd">แผนก/ฝ่าย</label><select id="xd"><option value="">ทุกแผนก</option>${depts.map(d=>`<option>${esc(d)}</option>`).join('')}</select></div>
+ <div><label for="xs">สถานะ</label><select id="xs"><option value="">ทุกสถานะ</option>${Object.entries(EST).map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select></div></div>
+ <p class="sub">แสดง ${es.length} จาก ${all.length} คน</p>
+ ${es.length?`<div class="scroll"><table class="stack"><thead><tr><th>พนักงาน</th><th>แผนก/ตำแหน่ง</th><th>ระยะทดลองงาน</th><th>ผู้บังคับบัญชา / ผู้อนุมัติ</th><th>สถานะ</th><th></th></tr></thead><tbody>${es.map(e=>{const evs=evsOf(e.id);
+ return `<tr><td><a href="#emp-${esc(e.id)}"><b>${esc(e.name)}</b></a><div class="sub">${esc(e.code)}</div></td><td>${esc(e.dept)}<div class="sub">${esc(e.position)}</div></td><td>${th(e.start)} – ${th(e.end)}<div class="rounds" style="margin:6px 0 0">${evs.map(v=>`<a href="#ev-${esc(v.id)}" title="${esc(ST[v.status]?.[0])}">ครั้งที่ ${v.round}: ${esc(ST[v.status]?.[0])}</a>`).join('')}</div></td><td>${esc(nm(e.supervisorId))||'<span class="sub">ยังไม่กำหนด</span>'}<div class="sub">${esc(nm(e.approverId))||'ยังไม่กำหนดผู้อนุมัติ'}</div></td><td><span class="chip ${e.status==='passed'?'done':e.status==='failed'?'bad':'act'}">${esc(EST[e.status]||e.status)}</span></td><td><button class="btn ghost" data-edit="${esc(e.id)}" type="button">แก้ไข</button></td></tr>`}).join('')}</tbody></table></div>`:`<div class="empty">${all.length?'ไม่พบพนักงานตามตัวกรอง':'ยังไม่มีพนักงานทดลองงานในระบบ เพิ่มทีละคน หรือนำเข้าหลายคนจากไฟล์ Excel'}</div>`}`;
+ $('xd').value=filtP.d;$('xs').value=filtP.s;
+}
+
+/* people picker */
+function pickerHTML(key,label,val){return `<div><label>${label}</label><div class="picker" data-pk="${key}"><input type="hidden" id="pk_${key}" value="${esc(val||'')}">${val?`<div class="picked"><span>${esc(nm(val))}</span><button type="button" data-clear="${key}" aria-label="ล้าง">เปลี่ยน</button></div>`:`<input id="pq_${key}" placeholder="พิมพ์ชื่อเพื่อค้นหา" autocomplete="off"><ul hidden></ul>`}</div></div>`}
+async function pickerSearch(key,q){const box=document.querySelector(`[data-pk="${key}"]`);const ul=box?.querySelector('ul');if(!ul||!user?.search)return;let hits=[];try{hits=await user.search(q)||[]}catch{}
+ ul.innerHTML=hits.length?hits.slice(0,12).map(h=>{names[h.id]=h.name||names[h.id];asked.add(h.id);return `<li><button type="button" data-pick="${esc(key)}" data-id="${esc(h.id)}">${esc(h.name||'ผู้ใช้')}</button></li>`}).join(''):'<li class="sub" style="padding:10px">ไม่พบชื่อ — คนที่จะเลือกได้ต้องได้รับแชร์หน้านี้ก่อน</li>';ul.hidden=false}
+
+function openEmp(id){
+ const e=id?emps.get(id):{status:'probation'};
+ const f=$('empForm');
+ f.innerHTML=`<h2>${id?'แก้ไขข้อมูลพนักงาน':'เพิ่มพนักงาน'}</h2><p class="sub">ข้อมูลตามหัวแบบประเมิน</p>
+ <div class="grid2">
+ ${id?'':`<div style="grid-column:1/-1"><label for="m_type">ประเภทพนักงาน</label><select id="m_type"><option value="probation">พนักงานทดลองงาน (สร้างรอบประเมินทดลองงาน 3 ครั้งอัตโนมัติ)</option><option value="regular">พนักงานประจำ (ใช้กับรอบประเมินผลงาน)</option></select></div>`}
+ <div><label for="m_name">ชื่อ-นามสกุล</label><input id="m_name" required value="${esc(e.name)}"></div>
+ <div><label for="m_code">รหัสพนักงาน</label><input id="m_code" required value="${esc(e.code)}"></div>
+ <div><label for="m_dept">แผนก/ฝ่าย</label><input id="m_dept" value="${esc(e.dept)}"></div>
+ <div><label for="m_pos">ตำแหน่ง</label><input id="m_pos" value="${esc(e.position)}"></div>
+ <div><label for="m_start">วันเริ่มงาน</label><input id="m_start" type="date" required value="${esc(e.start)}"></div>
+ <div><label for="m_end">สิ้นสุดทดลองงาน (เว้นว่างให้คำนวณเอง)</label><input id="m_end" type="date" value="${esc(e.end)}"></div>
+ ${pickerHTML('sup','ผู้บังคับบัญชา (ผู้ประเมิน)',e.supervisorId)}
+ ${pickerHTML('app','ผู้อนุมัติ (AVP/VP/CEO)',e.approverId)}
+ ${pickerHTML('emp','บัญชีผู้ใช้ของพนักงาน (สำหรับประเมินตนเองและกดรับทราบ)',e.userId)}
+ ${id?`<div><label for="m_st">สถานะพนักงาน</label><select id="m_st">${Object.entries(EST).map(([k,t])=>`<option value="${k}" ${e.status===k?'selected':''}>${t}</option>`).join('')}</select></div>`:''}
+ </div>
+ <p class="note">ผู้อนุมัติต้องมีสิทธิ์ Editor ในหน้านี้จึงจะเห็นข้อมูลเงินเดือน ผู้บังคับบัญชาและพนักงานให้สิทธิ์ Contributor</p>
+ <div class="acts"><button class="btn" id="m_save" type="submit" value="save">บันทึก</button><button class="btn ghost" type="button" id="m_cancel">ยกเลิก</button>${id?`<button class="btn bad" type="button" id="m_del" style="margin-inline-start:auto">ลบพนักงาน</button>`:''}</div>`;
+ f.dataset.id=id||'';f.dataset.kind='emp';
+ $('dlg').showModal();
+}
+function withDept(d){const c=deptCfg[d.dept];if(c){if(!d.supervisorId)d.supervisorId=c.supervisorId||'';if(!d.approverId)d.approverId=c.approverId||''}return d}
+async function writeEmp(eid,data){
+ withDept(data);
+ await db.doc('employees/'+eid).set(data);
+ if(data.status==='probation')for(const r of TPL.rounds){const evId=eid+'-r'+r.n;const due=addDays(data.start,r.off);const ex=evals.get(evId);
+  if(!ex)await db.doc('evals/'+evId).set({empId:eid,round:r.n,due,status:'pending',tpl:TPL,scores:{},comments:['','','','',''],att:{},decision:{},log:[],updatedAt:new Date().toISOString()});
+  else if(ex.due!==due&&['pending','draft'].includes(ex.status))await db.doc('evals/'+evId).update({due})}
+}
+async function saveEmp(){
+ const f=$('empForm');const id=f.dataset.id;const v=k=>$(k)?.value.trim()||'';
+ const start=v('m_start');if(!v('m_name')||!v('m_code')||!start){toast('กรอกชื่อ รหัส และวันเริ่มงานให้ครบ');return}
+ const old=id?emps.get(id):null;
+ const st=$('m_st')?.value||old?.status||$('m_type')?.value||'probation';
+ const data={name:v('m_name'),code:v('m_code'),dept:v('m_dept'),position:v('m_pos'),start,end:v('m_end')||(st==='probation'||(id&&evsOf(id).length)?addDays(start,TPL.rounds.at(-1).off):''),supervisorId:$('pk_sup').value||'',approverId:$('pk_app').value||'',userId:$('pk_emp').value||'',status:st,updatedAt:new Date().toISOString(),createdAt:old?.createdAt||new Date().toISOString()};
+ const eid=id||('e'+uid());
+ try{
+  await writeEmp(eid,data);
+  $('dlg').close();toast('บันทึกข้อมูลพนักงานแล้ว');
+ }catch(err){toast('บันทึกไม่สำเร็จ: '+(err?.code||'error'))}
+}
+async function delEmp(id){
+ const b=$('m_del');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='กดอีกครั้งเพื่อยืนยันการลบ (ลบรอบประเมินทั้งหมด)';return}
+ try{for(const o of evsOf(id)){if(o.payBy)await db.doc(`pay/${o.payBy}/ev/${o.id}`).delete().catch(()=>{});await db.doc('evals/'+o.id).delete()}for(const r of [...reviews.values()].filter(r=>r.empId===id))await db.doc('reviews/'+r.id).delete();await db.doc('employees/'+id).delete();$('dlg').close();toast('ลบแล้ว')}catch(err){toast('ลบไม่สำเร็จ: '+(err?.code||'error'))}
+}
+
+/* ---------- evaluation form ---------- */
+function loadDraft(ev){draftId=ev.id;const p=pays.get(ev.id)||{};draft={scores:{...(ev.scores||{})},comments:[...(ev.comments||[])].concat(['','','','','']).slice(0,5),att:{...(ev.att||{})},decision:{...(ev.decision||{})},self:{...(ev.self?.scores||{})},selfNote:'',pay:{base:p.base??'',raise:p.raise??'',effective:p.effective??''}};dirty=false;payDirty=false}
+function renderEval(id){
+ const ev=evals.get(id);const emp=ev&&emps.get(ev.empId);
+ if(!ev||!emp){$('app').innerHTML='<div class="empty">ไม่พบรอบประเมินนี้ หรือคุณไม่มีสิทธิ์เปิด<br><br><a class="btn ghost" href="#my">กลับ</a></div>';return}
+ useTpl(ev);
+ if(ev.payBy&&(admin||ev.payBy===me)&&!payAsk.has(id+ev.payBy)){payAsk.add(id+ev.payBy);db.doc(`pay/${ev.payBy}/ev/${id}`).get().then(s=>{if(s.exists){pays.set(id,s.data());softRender()}}).catch(()=>{})}
+ if(!draft||draftId!==id||!dirty)loadDraft(ev);
+ draft.self??={};draft.selfNote??='';
+ const R=rolesFor(emp);const isSup=R.includes('sup'),isApp=R.includes('app'),isEmp=R.includes('emp'),isHR=R.includes('hr');
+ const editScores=(isSup||isHR)&&['pending','draft','returned'].includes(ev.status);
+ const editAtt=isHR&&ev.status!=='closed';
+ const seePay=admin||isSup&&editScores||ev.payBy===me;
+ const p=pct(draft.scores);const ok=p.v>=PASS;
+ const dis=editScores?'':'disabled';
+ const sib=evsOf(emp.id);
+ const hide=isEmp&&!isSup&&!isHR&&!['approved','acknowledged','closed'].includes(ev.status);
+ const canSelf=isEmp&&['pending','draft','returned'].includes(ev.status)&&!ev.self?.at;
+ const seeSelf=ev.self?.at&&(isEmp||isSup||isHR||isApp);
+ const selfCard=canSelf?`<section class="card"><h2>ประเมินตนเอง</h2><p class="sub">ให้คะแนนตัวเองแต่ละหัวข้อ ผู้บังคับบัญชาจะเห็นคะแนนนี้ประกอบการประเมิน ส่งแล้วแก้ไขไม่ได้</p>${CRIT.map((c,i)=>`<div class="srow"><b>${i+1}. ${esc(c.t)}</b><div class="sub">${esc(c.d)}</div><div class="sbtn">${[5,4,3,2,1].map(n=>`<label class="rb"><input type="radio" name="ss${i+1}" value="${n}" aria-label="ประเมินตนเอง ข้อ ${i+1} ระดับ ${n}" ${+draft.self[i+1]===n?'checked':''}><span>${n}<small>${SCALE[n].replace('ต้องปรับปรุงอย่างมาก','ต้องปรับปรุงมาก')}</small></span></label>`).join('')}</div></div>`).join('')}<div style="margin-top:12px"><label for="selfNote">สิ่งที่อยากบอกผู้บังคับบัญชา (ไม่บังคับ)</label><textarea id="selfNote">${esc(draft.selfNote)}</textarea></div><div class="acts"><button class="btn" data-act="self" type="button">ส่งการประเมินตนเอง</button></div></section>`
+  :seeSelf?`<section class="card ro"><h2>การประเมินตนเองของพนักงาน</h2><p class="sub">ส่งเมื่อ ${ts(ev.self.at)}</p><div class="bars">${CRIT.map((c,i)=>{const v=+ev.self.scores?.[i+1]||0;return `<div class="brow"><span>${i+1}. ${esc(c.t)}</span><div class="tr"><i style="width:${v/5*100}%"></i></div><b>${v||'-'}</b></div>`}).join('')}</div>${ev.self.note?`<p class="note">${esc(ev.self.note)}</p>`:''}</section>`:'';
+ const pay=draft.pay;const tot=(+pay.base||0)+(+pay.raise||0);
+ const D=draft.decision;
+ const acts=[];
+ if(editScores){acts.push(`<button class="btn ghost" data-act="save" type="button">บันทึกร่าง</button>`,`<button class="btn" data-act="submit" type="button">ส่งให้ผู้อนุมัติ</button>`)}
+ if(ev.status==='submitted'&&(isApp||(isHR&&!emp.approverId))){acts.push(`<button class="btn" data-act="approve" type="button">อนุมัติผลการประเมิน</button>`,`<button class="btn bad" data-act="return" type="button">ส่งกลับให้แก้ไข</button>`)}
+ if(ev.status==='approved'&&isEmp)acts.push(`<button class="btn" data-act="ack" type="button">รับทราบผลการประเมิน</button>`);
+ if(ev.status==='approved'&&isHR&&!isEmp)acts.push(`<button class="btn ghost" data-act="ackhr" type="button">บันทึกว่าพนักงานรับทราบแล้ว</button>`);
+ if(ev.status==='acknowledged'&&isHR)acts.push(`<button class="btn" data-act="close" type="button">HR รับทราบและปิดรอบ</button>`);
+ if(editAtt&&!editScores)acts.push(`<button class="btn ghost" data-act="saveatt" type="button">บันทึกสถิติการมาทำงาน</button>`);
+ const needNote=acts.some(a=>a.includes('data-act="return"')||a.includes('data-act="approve"'));
+ $('app').innerHTML=`<a href="${admin?'#overview':'#my'}" class="sub">← กลับ</a>
+ <div class="bar" style="align-items:center;margin-top:8px"><div style="flex:1 1 320px"><h1><a href="#emp-${esc(emp.id)}" style="text-decoration:none">${esc(emp.name)}</a></h1><div class="sub">${esc(emp.code)} · ${esc(emp.dept)} · ${esc(emp.position)} · ทดลองงาน ${thL(emp.start)} – ${thL(emp.end)}</div></div><div style="flex:0 0 auto">${chip(ev.status)} ${dueChip(ev)}</div></div>
+ <div class="rounds">${sib.map(s=>`<a href="#ev-${esc(s.id)}" class="${s.id===id?'on':''}">ครั้งที่ ${s.round} · ครบ ${rdays(s)} วัน · ${th(s.due)}</a>`).join('')}</div>
+ <div class="mbar" ${hide?'hidden':''}>คะแนน <b id="mPct">${p.v}</b>% <span id="mVer">${p.all?(ok?'ผ่านเกณฑ์':'ไม่ผ่านเกณฑ์'):''}</span><button type="button" id="toActs">${acts.length?'ดำเนินการ':'ดูผล'}</button></div>
+ <div class="ev"><div>
+ ${selfCard}${hide?'<section class="card"><h2>ผลการประเมิน</h2><p class="note">ผลการประเมินจากผู้บังคับบัญชาจะแสดงที่นี่เมื่อผู้อนุมัติอนุมัติแล้ว</p></section>':''}<div ${hide?'hidden':''}>
+ <section class="card ${editScores?'':'ro'}"><h2>หัวข้อการประเมิน</h2><p class="sub">5 = ดีมาก, 4 = ดี, 3 = พอใช้, 2 = ปรับปรุง, 1 = ต้องปรับปรุงอย่างมาก · คะแนนแต่ละข้อ = น้ำหนัก × ระดับ ÷ 5</p>
+ <div class="scroll"><table class="crit"><thead><tr><th>หัวข้อ</th><th class="w">น้ำหนัก</th>${[5,4,3,2,1].map(n=>`<th class="r" title="${SCALE[n]}">${n}</th>`).join('')}<th class="pt">ได้</th></tr></thead><tbody>
+ ${CRIT.map((c,i)=>{const v=+draft.scores[i+1]||0;return `<tr><td><b>${i+1}. ${c.t}</b> <span class="wt">น้ำหนัก ${c.w}</span><small>พิจารณาจาก: ${c.d}</small>${seeSelf&&!canSelf?`<small class="self">พนักงานประเมินตนเอง: ${+ev.self.scores?.[i+1]||'-'}</small>`:''}</td><td class="w">${c.w}</td>${[5,4,3,2,1].map(n=>`<td class="r"><label class="rb"><input type="radio" name="s${i+1}" value="${n}" aria-label="ข้อ ${i+1} ระดับ ${n} ${SCALE[n]}" ${v===n?'checked':''} ${dis}><span>${n}<small>${SCALE[n].replace('ต้องปรับปรุงอย่างมาก','ต้องปรับปรุงมาก')}</small></span></label></td>`).join('')}<td class="pt" id="pt${i+1}">${v?Math.round(c.w*v/5*100)/100:'-'}</td></tr>`}).join('')}
+ <tr class="tot"><td><b>รวม</b></td><td class="w">100</td><td colspan="5"></td><td class="pt" id="ptAll">${p.v}</td></tr></tbody></table></div></section>
+
+ <section class="card ${editAtt?'':'ro'}"><h2>สถิติการมาทำงาน</h2><p class="sub">ช่วง ${thL(emp.start)} – ${thL(emp.end)} · HR เป็นผู้กรอก</p>
+ <div class="grid2">${ATT.map(([k,t])=>`<div><label for="a_${k}">${t} (ครั้ง)</label><input id="a_${k}" type="number" min="0" inputmode="numeric" value="${esc(draft.att[k]??'')}" ${editAtt?'':'disabled'}></div>`).join('')}</div></section>
+
+ <section class="card ${editScores?'':'ro'}"><h2>ความคิดเห็นผู้ประเมิน</h2>
+ ${[0,1,2,3,4].map(i=>`<div style="margin-bottom:8px"><input id="c_${i}" aria-label="ความคิดเห็นข้อ ${i+1}" placeholder="${i+1}." value="${esc(draft.comments[i])}" ${dis}></div>`).join('')}</section>
+
+ <section class="card ${editScores?'':'ro'}"><h2>ผู้ประเมินเสนอให้</h2>
+ <div class="opt ${D.type==='pass'?'on':''}"><label><input type="radio" name="dec" value="pass" ${D.type==='pass'?'checked':''} ${dis}>${DEC.pass}</label>
+  <div class="grid2"><div><label for="d_pos">ในตำแหน่ง</label><input id="d_pos" value="${esc(D.position??emp.position)}" ${dis}></div><div><label for="d_from">ตั้งแต่วันที่</label><input id="d_from" type="date" value="${esc(D.from)}" ${dis}></div></div>
+  ${seePay?`<div class="grid2"><div><label for="p_base">อัตราค่าจ้างเดิม (บาท/เดือน)</label><input id="p_base" type="number" min="0" value="${esc(pay.base)}" ${dis}></div><div><label for="p_raise">ปรับเพิ่มอีก (บาท)</label><input id="p_raise" type="number" min="0" value="${esc(pay.raise)}" ${dis}></div><div><label>รวมเป็นเงิน (บาท)</label><input id="p_tot" value="${tot?money(tot):''}" disabled></div><div><label for="p_eff">มีผลตั้งแต่วันที่</label><input id="p_eff" type="date" value="${esc(pay.effective)}" ${dis}></div></div>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--ink)"><input type="checkbox" id="d_ceo" style="width:20px;min-height:0" ${D.ceo?'checked':''} ${dis}> การปรับเงินเดือนนี้เกินข้อตกลงการจ้าง ต้องให้ CEO อนุมัติ</label>`:`<p class="note">ข้อมูลเงินเดือนเห็นเฉพาะ HR และผู้อนุมัติ${D.ceo?' · ผู้ประเมินระบุว่าต้องให้ CEO อนุมัติ':''}</p>`}
+ </div>
+ <div class="opt ${D.type==='extend'?'on':''}"><label><input type="radio" name="dec" value="extend" ${D.type==='extend'?'checked':''} ${dis}>${DEC.extend}</label><div class="grid2"><div><label for="d_next">ประเมินผลครั้งต่อไป วันที่</label><input id="d_next" type="date" value="${esc(D.next)}" ${dis}></div></div></div>
+ <div class="opt ${D.type==='fail'?'on':''}"><label><input type="radio" name="dec" value="fail" ${D.type==='fail'?'checked':''} ${dis}>${DEC.fail}</label><div class="grid2"><div><label for="d_end">ตั้งแต่วันที่</label><input id="d_end" type="date" value="${esc(D.end)}" ${dis}></div></div></div>
+ <p class="sub">หมายเหตุ: กรณีเสนอปรับเงินเดือนหลังผ่านทดลองงาน จะพิจารณาตามข้อตกลงในการจ้างงาน หากนอกเหนือจากข้อตกลง ให้ขออนุมัติจาก CEO เท่านั้น</p></section></div>
+ </div>
+
+ <aside class="side"><div class="score" ${hide?'hidden':''}><div>คะแนนร้อยละ</div><div class="big" id="bigPct">${p.v}</div><div class="meter"><i id="mtr" style="width:${Math.min(100,p.v)}%"></i><u></u></div><div id="verdict">${!p.all?`ให้คะแนนแล้ว ${Object.values(draft.scores).filter(Boolean).length} จาก ${CRIT.length} ข้อ`:ok?`ผ่านเกณฑ์ (ไม่ต่ำกว่า ${PASS}%)`:`ไม่ผ่านเกณฑ์ ${PASS}%`}</div></div>
+ <div class="card" id="actCard"><h3>ผู้เกี่ยวข้อง</h3><p class="sub" style="margin:8px 0 0">ผู้ประเมิน: ${esc(nm(emp.supervisorId)||'ยังไม่กำหนด')}<br>ผู้อนุมัติ: ${esc(nm(emp.approverId)||'ยังไม่กำหนด')}<br>พนักงาน: ${esc(emp.userId?nm(emp.userId):'ไม่มีบัญชี (HR บันทึกแทน)')}</p>
+ ${acts.length?`${needNote?`<div style="margin-top:12px"><label for="actNote">หมายเหตุถึงผู้เกี่ยวข้อง</label><textarea id="actNote" placeholder="ไม่บังคับ"></textarea></div>`:''}<div class="acts">${acts.join('')}</div>`:`<p class="note">${ev.status==='closed'?'รอบนี้ปิดแล้ว':'ขั้นตอนนี้รอผู้อื่นดำเนินการ'}</p>`}</div>
+ ${dl?`<button class="btn ghost" data-pdf="1" type="button" style="width:100%;margin-bottom:16px">ดาวน์โหลดแบบประเมิน (PDF)</button>`:''}
+ <div class="card"><h3>ประวัติการดำเนินการ</h3>${(ev.log||[]).length?`<ul class="log">${ev.log.map(l=>`<li><b>${esc(l.step)}</b><div class="sub">${esc(nm(l.by))} · ${ts(l.at)}</div>${l.note?`<div>${esc(l.note)}</div>`:''}</li>`).join('')}</ul>`:'<p class="sub">ยังไม่มีการดำเนินการ</p>'}</div>
+ </aside></div>`;
+}
+function liveScore(){const p=pct(draft.scores);if($('mPct')){$('mPct').textContent=p.v;$('mVer').textContent=p.all?(p.v>=PASS?'ผ่านเกณฑ์':'ไม่ผ่านเกณฑ์'):''}$('bigPct').textContent=p.v;$('mtr').style.width=Math.min(100,p.v)+'%';$('ptAll').textContent=p.v;CRIT.forEach((c,i)=>{const v=+draft.scores[i+1];$('pt'+(i+1)).textContent=v?Math.round(c.w*v/5*100)/100:'-'});$('verdict').textContent=!p.all?`ให้คะแนนแล้ว ${Object.values(draft.scores).filter(Boolean).length} จาก ${CRIT.length} ข้อ`:p.v>=PASS?`ผ่านเกณฑ์ (ไม่ต่ำกว่า ${PASS}%)`:`ไม่ผ่านเกณฑ์ ${PASS}%`;const t=(+draft.pay.base||0)+(+draft.pay.raise||0);if($('p_tot'))$('p_tot').value=t?money(t):''}
+
+function readForm(){
+ const g=k=>$(k)?.value??'';
+ draft.comments=[0,1,2,3,4].map(i=>g('c_'+i));
+ ATT.forEach(([k])=>{const v=g('a_'+k);draft.att[k]=v===''?'':Math.max(0,parseInt(v)||0)});
+ const D=draft.decision;D.position=g('d_pos');D.from=g('d_from');D.next=g('d_next');D.end=g('d_end');D.ceo=!!$('d_ceo')?.checked;
+ if($('p_base')){draft.pay.base=g('p_base')===''?'':+g('p_base');draft.pay.raise=g('p_raise')===''?'':+g('p_raise');draft.pay.effective=g('p_eff')}
+}
+async function doAct(act,id){
+ const ev=evals.get(id);const emp=emps.get(ev.empId);readForm();
+ const note=$('actNote')?.value.trim()||'';
+ const now=new Date().toISOString();
+ const log=[...(ev.log||[])];
+ const base={scores:draft.scores,comments:draft.comments,att:draft.att,decision:draft.decision,updatedAt:now};
+ let up={},msg='';
+ if(act==='save'){up={...base,status:ev.status==='pending'?'draft':ev.status};log.push({step:'บันทึกร่าง',by:me,at:now});msg='บันทึกร่างแล้ว'}
+ else if(act==='submit'){const p=pct(draft.scores);if(!p.all){toast(`ให้คะแนนให้ครบทั้ง ${CRIT.length} ข้อก่อนส่ง`);return}if(!draft.decision.type){toast('เลือกข้อเสนอของผู้ประเมินก่อนส่ง');return}
+  const D=draft.decision;if(D.type==='extend'&&!D.next){toast('ระบุวันประเมินผลครั้งต่อไป');return}if(D.type==='fail'&&!D.end){toast('ระบุวันที่สิ้นสุดการทำงาน');return}
+  up={...base,status:'submitted',percent:p.v,submittedAt:now};log.push({step:`ส่งผลประเมิน ${p.v}% · ${DEC[D.type]}`,by:me,at:now});msg='ส่งให้ผู้อนุมัติแล้ว'}
+ else if(act==='approve'){up={status:'approved',updatedAt:now};log.push({step:'อนุมัติผลการประเมิน',by:me,at:now,note});msg='อนุมัติแล้ว'}
+ else if(act==='return'){if(!note){toast('ระบุหมายเหตุว่าต้องแก้ไขอะไร');$('actNote')?.focus();return}up={status:'returned',updatedAt:now};log.push({step:'ส่งกลับให้แก้ไข',by:me,at:now,note});msg='ส่งกลับให้ผู้ประเมินแล้ว'}
+ else if(act==='ack'){up={status:'acknowledged',updatedAt:now};log.push({step:'พนักงานรับทราบผลการประเมิน',by:me,at:now});msg='รับทราบแล้ว'}
+ else if(act==='ackhr'){up={status:'acknowledged',updatedAt:now};log.push({step:'HR บันทึกว่าพนักงานรับทราบ (ลงนามในเอกสาร)',by:me,at:now});msg='บันทึกแล้ว'}
+ else if(act==='close'){up={status:'closed',att:draft.att,updatedAt:now};log.push({step:'HR รับทราบและปิดรอบ',by:me,at:now});msg='ปิดรอบประเมินแล้ว'}
+ else if(act==='self'){if(CRIT.some((c,i)=>!draft.self[i+1]))return toast(`ให้คะแนนตนเองให้ครบทั้ง ${CRIT.length} ข้อ`);up={self:{scores:draft.self,note:$('selfNote')?.value.trim()||'',at:now,by:me},updatedAt:now};log.push({step:'พนักงานประเมินตนเอง',by:me,at:now});msg='ส่งการประเมินตนเองแล้ว'}
+ else if(act==='saveatt'){up={att:draft.att,updatedAt:now};msg='บันทึกสถิติการมาทำงานแล้ว'}
+ if(act!=='saveatt')up.log=log;
+ try{
+  if((act==='save'||act==='submit')&&payDirty){const pv={base:draft.pay.base,raise:draft.pay.raise,total:(+draft.pay.base||0)+(+draft.pay.raise||0),effective:draft.pay.effective,at:now};await db.doc(`pay/${me}/ev/${id}`).set(pv);pays.set(id,pv);up.payBy=me}
+  await db.doc('evals/'+id).update(up);
+  if(act==='close'){const t=ev.decision?.type;
+   if(t==='pass'||t==='fail'){await db.doc('employees/'+emp.id).update({status:t==='pass'?'passed':'failed',updatedAt:now});
+    for(const o of evsOf(emp.id)){if(o.round>ev.round&&['pending','draft','returned'].includes(o.status))await db.doc('evals/'+o.id).update({status:'skipped',updatedAt:now})}}
+   else if(t==='extend'&&ev.decision.next){const nx=evals.get(emp.id+'-r'+(ev.round+1));if(nx&&['pending','draft'].includes(nx.status))await db.doc('evals/'+nx.id).update({due:ev.decision.next})}}
+  dirty=false;payDirty=false;draft=null;toast(msg);render();
+ }catch(err){toast('ไม่สำเร็จ: '+(err?.code==='invalid_argument'?'คุณไม่มีสิทธิ์บันทึก':err?.code||'error'))}
+}
+
+
+
+/* ---------- dept defaults ---------- */
+function openDept(){
+ const f=$('empForm');const ds=[...new Set([...Object.keys(deptCfg),...[...emps.values()].map(e=>e.dept).filter(Boolean)])].sort();
+ f.dataset.kind='dept';f.dataset.n=ds.length;
+ f.innerHTML=`<h2>ผู้ประเมินและผู้อนุมัติประจำแผนก</h2><p class="sub">ใช้เป็นค่าเริ่มต้นเมื่อเพิ่มหรือนำเข้าพนักงานที่ยังไม่ได้ระบุผู้ประเมิน/ผู้อนุมัติ ไม่เปลี่ยนข้อมูลพนักงานที่มีอยู่แล้ว</p>
+ ${ds.map((d,i)=>`<div class="dept"><input type="hidden" id="dn${i}" value="${esc(d)}"><h3>${esc(d)}</h3><div class="grid2" style="margin-top:8px">${pickerHTML('ds'+i,'ผู้บังคับบัญชา (ผู้ประเมิน)',deptCfg[d]?.supervisorId)}${pickerHTML('da'+i,'ผู้อนุมัติ (AVP/VP/CEO)',deptCfg[d]?.approverId)}</div></div>`).join('')||'<p class="note">ยังไม่มีแผนก เพิ่มชื่อแผนกด้านล่าง</p>'}
+ <div class="bar"><div><label for="dnew">เพิ่มแผนกใหม่</label><input id="dnew" placeholder="ชื่อแผนก/ฝ่าย"></div></div>
+ <div class="acts"><button class="btn" type="submit">บันทึก</button><button class="btn ghost" type="button" id="m_cancel">ยกเลิก</button></div>`;
+ if(!$('dlg').open)$('dlg').showModal();
+}
+async function saveDept(){
+ const f=$('empForm');const n=+f.dataset.n;const map={};
+ for(let i=0;i<n;i++){const d=$('dn'+i).value;const sv=$('pk_ds'+i)?.value||'',ap=$('pk_da'+i)?.value||'';map[d]={supervisorId:sv,approverId:ap}}
+ const nw=$('dnew').value.trim();if(nw&&!map[nw])map[nw]={supervisorId:'',approverId:''};
+ try{await db.doc('config/depts').set({map,updatedAt:new Date().toISOString()});deptCfg=map;
+  if(nw){openDept();toast('เพิ่มแผนกแล้ว เลือกผู้ประเมิน/ผู้อนุมัติได้เลย');return}
+  $('dlg').close();toast('บันทึกค่าประจำแผนกแล้ว')}catch(err){toast('บันทึกไม่สำเร็จ: '+(err?.code||'error'))}
+}
+
+/* ---------- Excel import ---------- */
+const XLSX_SRC='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+const COLS=[['name','ชื่อ-นามสกุล',['ชื่อ-นามสกุล','ชื่อ นามสกุล','ชื่อ','name']],['code','รหัสพนักงาน',['รหัสพนักงาน','รหัส','code']],['dept','แผนก/ฝ่าย',['แผนก/ฝ่าย','แผนก','ฝ่าย','department']],['position','ตำแหน่ง',['ตำแหน่ง','position']],['start','วันเริ่มทดลองงาน',['วันเริ่มทดลองงาน','วันเริ่มงาน','วันที่เริ่มงาน','start']]];
+function normDate(v){
+ if(v instanceof Date&&!isNaN(v))return ymd(new Date(v.getTime()+12*36e5));
+ if(typeof v==='number'&&v>20000&&v<80000){const d=new Date(Math.round((v-25569)*864e5));return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`}
+ const t=String(v||'').trim();let m=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);let y,mo,d;
+ if(m)[,y,mo,d]=m.map(Number);else if(m=t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/))[,d,mo,y]=m.map(Number);else return '';
+ if(y>2400)y-=543;const dt=new Date(y,mo-1,d);return dt.getMonth()===mo-1?ymd(dt):'';
+}
+function openImport(){
+ const f=$('empForm');f.dataset.kind='imp';impRows=null;
+ f.innerHTML=`<h2>นำเข้าพนักงานจาก Excel</h2><p class="sub">ไฟล์ .xlsx หรือ .csv แถวแรกเป็นหัวคอลัมน์: ${COLS.map(c=>c[1]).join(', ')} · วันที่ใช้ได้ทั้ง ค.ศ. และ พ.ศ. เช่น 16/09/2569</p>
+ <div class="drop"><label for="impFile" style="color:var(--ink);font-size:16px">เลือกไฟล์</label><input id="impFile" type="file" accept=".xlsx,.xls,.csv"></div>
+ ${dl?`<button class="btn ghost" type="button" id="tplBtn">ดาวน์โหลดแม่แบบ (.xlsx)</button>`:''}
+ <div id="impPrev"></div>
+ <div class="acts"><button class="btn" type="submit" id="impGo" disabled>นำเข้า</button><button class="btn ghost" type="button" id="m_cancel">ยกเลิก</button></div>`;
+ $('dlg').showModal();
+}
+async function readImport(file){
+ const pv=$('impPrev');pv.innerHTML='<p class="sub">กำลังอ่านไฟล์…</p>';
+ try{await loadJs(XLSX_SRC);const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];
+  const raw=XLSX.utils.sheet_to_json(ws,{defval:'',raw:true});
+  const codes=new Set([...emps.values()].map(e=>String(e.code).trim()));const seen=new Set();
+  impRows=raw.map(r=>{const keys=Object.keys(r);const o={};COLS.forEach(([k,,al])=>{const h=keys.find(x=>al.includes(String(x).trim().toLowerCase())||al.includes(String(x).trim()));o[k]=h==null?'':r[h]});
+   o.name=String(o.name).trim();o.code=String(o.code).trim();o.dept=String(o.dept).trim();o.position=String(o.position).trim();o.start=normDate(o.start);
+   o.err=!o.name?'ไม่มีชื่อ':!o.code?'ไม่มีรหัส':!o.start?'วันเริ่มงานไม่ถูกต้อง':codes.has(o.code)?'รหัสนี้มีในระบบแล้ว':seen.has(o.code)?'รหัสซ้ำในไฟล์':'';seen.add(o.code);return o}).filter(o=>o.name||o.code);
+  const good=impRows.filter(o=>!o.err).length;
+  pv.innerHTML=`<p><b>${good}</b> รายการพร้อมนำเข้า${impRows.length-good?` · <span class="err">${impRows.length-good} รายการจะถูกข้าม</span>`:''}</p>
+  <div class="scroll" style="max-height:300px"><table><thead><tr><th>ชื่อ</th><th>รหัส</th><th>แผนก</th><th>วันเริ่ม</th><th>ผล</th></tr></thead><tbody>${impRows.map(o=>`<tr><td>${esc(o.name)}</td><td>${esc(o.code)}</td><td>${esc(o.dept)}${deptCfg[o.dept]?.approverId||deptCfg[o.dept]?.supervisorId?' ✓':''}</td><td>${th(o.start)}</td><td class="${o.err?'err':'ok'}">${esc(o.err||'พร้อม')}</td></tr>`).join('')}</tbody></table></div>
+  <p class="sub">✓ = แผนกที่ตั้งผู้ประเมิน/ผู้อนุมัติไว้แล้ว ระบบจะใส่ให้อัตโนมัติ</p>`;
+  $('impGo').disabled=!good;$('impGo').textContent=`นำเข้า ${good} รายการ`;
+ }catch(e){pv.innerHTML='<p class="err">อ่านไฟล์ไม่ได้ ตรวจว่าเป็นไฟล์ Excel หรือ CSV และเชื่อมต่ออินเทอร์เน็ตอยู่</p>';impRows=null}
+}
+async function doImport(){
+ const rows=(impRows||[]).filter(o=>!o.err);if(!rows.length)return;const b=$('impGo');b.disabled=true;let n=0;
+ try{for(const o of rows){const now=new Date().toISOString();await writeEmp('e'+uid(),{name:o.name,code:o.code,dept:o.dept,position:o.position,start:o.start,end:addDays(o.start,TPL.rounds.at(-1).off),supervisorId:'',approverId:'',userId:'',status:'probation',createdAt:now,updatedAt:now});n++;b.textContent=`กำลังนำเข้า ${n}/${rows.length}`}
+  $('dlg').close();toast(`นำเข้าแล้ว ${n} คน`)}catch(err){toast(`นำเข้าได้ ${n} คน แล้วหยุด: ${err?.code||'error'}`);b.disabled=false}
+}
+async function saveXlsx(name,sheets){
+ if(!dl){toast('ดาวน์โหลดไม่ได้ในมุมมองนี้');return}
+ try{await loadJs(XLSX_SRC);const wb=XLSX.utils.book_new();
+  sheets.forEach(([t,aoa,w])=>{const ws=XLSX.utils.aoa_to_sheet(aoa);if(w)ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,t)});
+  const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});await dl.save({filename:name,data:new Blob([buf])});toast('บันทึกไฟล์แล้ว')}
+ catch(e){if(e?.code!=='declined')toast('สร้างไฟล์ไม่สำเร็จ'+(e?.code?': '+e.code:''))}
+}
+function downloadTemplate(){return saveXlsx('แม่แบบนำเข้าพนักงานทดลองงาน.xlsx',[['พนักงาน',[COLS.map(c=>c[1])],[24,14,20,24,18]],['วิธีกรอก',[['คอลัมน์','คำอธิบาย'],['ชื่อ-นามสกุล','จำเป็น'],['รหัสพนักงาน','จำเป็น ห้ามซ้ำกับที่มีในระบบ'],['แผนก/ฝ่าย','ควรสะกดตรงกับชื่อแผนกในระบบ เพื่อใส่ผู้อนุมัติอัตโนมัติ'],['ตำแหน่ง',''],['วันเริ่มทดลองงาน','จำเป็น เช่น 16/09/2569 หรือ 2026-09-16']],[22,60]]])}
+
+/* ---------- reports ---------- */
+const SCORED=['submitted','approved','acknowledged','closed'];
+const RES={pass:'ผ่าน',extend:'ทดลองงานต่อ',fail:'ไม่ผ่าน'};
+function repData(){
+ let evs=evList().filter(e=>e.status!=='skipped');
+ if(rep.y)evs=evs.filter(e=>e.due?.slice(0,4)===rep.y);
+ if(rep.d)evs=evs.filter(e=>emps.get(e.empId).dept===rep.d);
+ return evs;
+}
+function agg(list){const sc=list.filter(e=>SCORED.includes(e.status));const pp=sc.map(pctOf);const ps=pp.map(x=>x.v);const dec=t=>sc.filter(e=>e.decision?.type===t).length;
+ return{n:list.length,done:list.filter(e=>e.status==='closed').length,open:list.filter(e=>e.status!=='closed').length,late:list.filter(e=>e.status!=='closed'&&daysTo(e.due)<0).length,scored:sc.length,avg:ps.length?Math.round(ps.reduce((a,b)=>a+b,0)/ps.length*10)/10:null,pass:dec('pass'),ext:dec('extend'),fail:dec('fail'),hit:pp.filter(x=>x.ok).length}}
+const BE=y=>+y+543;
+const MON=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const dOf=e=>emps.get(e.empId).dept||'ไม่ระบุแผนก';
+function renderReports(){
+ const allE=evList();const years=[...new Set(allE.map(e=>e.due?.slice(0,4)).filter(Boolean))].sort().reverse();
+ const depts=[...new Set([...emps.values()].map(e=>e.dept).filter(Boolean))].sort();
+ const evs=repData();const A=agg(evs);
+ const byD=[...new Set(evs.map(dOf))].sort().map(d=>[d,agg(evs.filter(e=>dOf(e)===d))]);
+ const byM=[...new Set(evs.map(e=>e.due.slice(0,7)))].sort().map(m=>[m,agg(evs.filter(e=>e.due.startsWith(m)))]);
+ useCur();const sc=evs.filter(e=>SCORED.includes(e.status)&&tplOf(e).v===TPL.v);
+ const crit=CRIT.map((c,i)=>{const v=sc.map(e=>+e.scores?.[i+1]).filter(Boolean);return[c.t,v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*100)/100:null]});
+ const lowest=crit.filter(c=>c[1]!=null).sort((a,b)=>a[1]-b[1])[0];
+ const rate=A.scored?Math.round(A.hit/A.scored*100):null;
+ $('app').innerHTML=`<div class="bar" style="margin-top:0;align-items:center"><h1 style="flex:1 1 auto">รายงานการประเมินทดลองงาน</h1>${dl?`<button class="btn" id="xlsBtn" type="button">ส่งออก Excel</button>`:''}</div>
+ <div class="bar"><div><label for="ry">ปีที่ครบกำหนด</label><select id="ry"><option value="">ทุกปี</option>${years.map(y=>`<option value="${y}">${BE(y)}</option>`).join('')}</select></div>
+ <div><label for="rd">แผนก/ฝ่าย</label><select id="rd"><option value="">ทุกแผนก</option>${depts.map(d=>`<option>${esc(d)}</option>`).join('')}</select></div></div>
+ ${evs.length?`<section class="hero"><div class="f"><span>ผ่านเกณฑ์จากรอบที่ประเมินแล้ว</span><div class="big">${rate==null?'-':rate+'%'}</div><span>${A.scored?`${A.hit} จาก ${A.scored} รอบ · คะแนนเฉลี่ย ${A.avg}%`:'ยังไม่มีรอบที่ส่งผลประเมิน'}</span></div>
+ <div class="w"><div class="kpi"><b>${A.done}</b><span>รอบที่ปิดแล้ว</span></div><div class="kpi"><b>${A.open}</b><span>รอบที่ยังไม่เสร็จ${A.late?` (เลยกำหนด ${A.late})`:''}</span></div><div class="kpi"><b>${A.pass}</b><span>เสนอบรรจุ</span></div><div class="kpi"><b>${A.ext} / ${A.fail}</b><span>ทดลองงานต่อ / ไม่ผ่าน</span></div></div></section>
+ <section class="card"><h2>คะแนนเฉลี่ยรายหัวข้อ (เต็ม 5)</h2><p class="sub" style="margin:0">เฉพาะรอบที่ใช้แบบฟอร์มปัจจุบัน</p><p class="sub">${lowest?`หัวข้อที่ได้ต่ำสุดคือ "${esc(lowest[0])}" เฉลี่ย ${lowest[1]}`:'ยังไม่มีข้อมูลคะแนน'}</p>
+ <div class="bars">${crit.map(([t,v])=>`<div class="brow"><span>${esc(t)}</span><div class="tr"><i class="${v!=null&&v>=4?'hi':''}" style="width:${v?v/5*100:0}%"></i></div><b>${v??'-'}</b></div>`).join('')}</div></section>
+ <section class="card"><h2>สรุปรายแผนก</h2><div class="scroll"><table class="stack"><thead><tr><th>แผนก</th><th>รอบทั้งหมด</th><th>ปิดแล้ว</th><th>ค้าง</th><th>คะแนนเฉลี่ย</th><th>ผ่านเกณฑ์</th><th>บรรจุ / ต่อ / ไม่ผ่าน</th></tr></thead><tbody>${byD.map(([d,x])=>`<tr><td><b>${esc(d)}</b></td><td>${x.n}</td><td>${x.done}</td><td>${x.open}${x.late?` <span class="chip bad">เลย ${x.late}</span>`:''}</td><td>${x.avg??'-'}</td><td>${x.scored?Math.round(x.hit/x.scored*100)+'%':'-'}</td><td>${x.pass} / ${x.ext} / ${x.fail}</td></tr>`).join('')}</tbody></table></div></section>
+ <section class="card"><h2>สรุปรายเดือน (ตามวันครบกำหนด)</h2><div class="scroll"><table class="stack"><thead><tr><th>เดือน</th><th>ครบกำหนด</th><th>ปิดแล้ว</th><th>ค้าง</th><th>คะแนนเฉลี่ย</th><th>ผ่านเกณฑ์</th></tr></thead><tbody>${byM.map(([m,x])=>`<tr><td><b>${MON[+m.slice(5)-1]} ${BE(m.slice(0,4))}</b></td><td>${x.n}</td><td>${x.done}</td><td>${x.open}${x.late?` <span class="chip bad">เลย ${x.late}</span>`:''}</td><td>${x.avg??'-'}</td><td>${x.scored?Math.round(x.hit/x.scored*100)+'%':'-'}</td></tr>`).join('')}</tbody></table></div></section>`
+ :'<div class="empty">ยังไม่มีรอบประเมินตามตัวกรองนี้</div>'}`;
+ $('ry').value=rep.y;$('rd').value=rep.d;
+}
+function exportExcel(){
+ const evs=repData().sort((a,b)=>a.due.localeCompare(b.due));
+ useCur();const head=['รหัสพนักงาน','ชื่อ-นามสกุล','แผนก/ฝ่าย','ตำแหน่ง','วันเริ่มทดลองงาน','ถึงวันที่','รอบ','วันครบกำหนด','สถานะ',...TPL.crit.map((c,i)=>`${i+1}. ${c.t}`),'คะแนนร้อยละ','ผลตามเกณฑ์','ข้อเสนอ',...ATT.map(a=>a[1]),'ผู้ประเมิน','ผู้อนุมัติ','สถานะพนักงาน'];
+ const rows=evs.map(e=>{const m=emps.get(e.empId);const p=pctOf(e);const sc=SCORED.includes(e.status);return[m.code,m.name,m.dept,m.position,m.start,m.end,`ครั้งที่ ${e.round} (${rdays(e)} วัน)`,e.due,ST[e.status]?.[0]||e.status,...TPL.crit.map((c,i)=>+e.scores?.[i+1]||''),sc?p.v:'',sc?(p.ok?'ผ่าน':'ไม่ผ่าน'):'',RES[e.decision?.type]||'',...ATT.map(([k])=>e.att?.[k]===''||e.att?.[k]==null?'':+e.att[k]),nm(m.supervisorId),nm(m.approverId),EST[m.status]||m.status]});
+ const dRows=[...new Set(evs.map(dOf))].sort().map(d=>{const x=agg(evs.filter(e=>dOf(e)===d));return[d,x.n,x.done,x.open,x.late,x.avg??'',x.scored?Math.round(x.hit/x.scored*100):'',x.pass,x.ext,x.fail]});
+ const mRows=[...new Set(evs.map(e=>e.due.slice(0,7)))].sort().map(m=>{const x=agg(evs.filter(e=>e.due.startsWith(m)));return[`${MON[+m.slice(5)-1]} ${BE(m.slice(0,4))}`,x.n,x.done,x.open,x.late,x.avg??'',x.scored?Math.round(x.hit/x.scored*100):'']});
+ const tag=[rep.y?BE(rep.y):'',rep.d].filter(Boolean).join('_');
+ return saveXlsx(`รายงานประเมินทดลองงาน${tag?'_'+tag:''}_${today()}.xlsx`,[
+  ['ผลประเมินรายรอบ',[head,...rows],[12,24,18,22,14,14,16,14,18,...TPL.crit.map(()=>10),12,12,14,...ATT.map(()=>8),20,20,14]],
+  ['สรุปรายแผนก',[['แผนก','รอบทั้งหมด','ปิดแล้ว','ค้าง','เลยกำหนด','คะแนนเฉลี่ย','ผ่านเกณฑ์ (%)','เสนอบรรจุ','ทดลองงานต่อ','ไม่ผ่าน'],...dRows],[22,12,10,8,10,12,14,10,12,8]],
+  ['สรุปรายเดือน',[['เดือน','ครบกำหนด','ปิดแล้ว','ค้าง','เลยกำหนด','คะแนนเฉลี่ย','ผ่านเกณฑ์ (%)'],...mRows],[14,12,10,8,10,12,14]]]);
+}
+
+/* ---------- PDF (paper form, 2 pages) ---------- */
+function loadJs(src){return new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=no;document.head.append(e)})}
+function signOf(ev,re){const l=[...(ev.log||[])].reverse().find(x=>re.test(x.step));return l?{n:nm(l.by),t:ts(l.at)}:null}
+function paperHTML(ev,emp){
+ const sc=ev.scores||{},p=pct(sc),D=ev.decision||{},A=ev.att||{},C=(ev.comments||[]);
+ const pay=pays.get(ev.id);const L=v=>`<span class="ln">${esc(v)||'&nbsp;'}</span>`;
+ const box=on=>`<span class="bx ${on?'on':''}"></span>`;
+ const sup=signOf(ev,/^ส่งผลประเมิน/),app=signOf(ev,/^อนุมัติ/),ack=signOf(ev,/รับทราบผล|พนักงานรับทราบ/),hr=signOf(ev,/ปิดรอบ/);
+ const sig=(s,role,fallback)=>`<div>ลงชื่อ ${L(s?s.n:'')} ${role}<br>( ${L(s?s.n:fallback||'')} )<br><small>${s?'ยืนยันในระบบ '+esc(s.t):'&nbsp;'}</small></div>`;
+ const rounds=ROUNDS.map(r=>{const o=evals.get(emp.id+'-r'+r.n);return `<span>${box(r.n===ev.round)}ประเมินครั้งที่ ${r.n} ครบ ${r.days} วัน วันที่</span><span>${thL(o?.due)}</span>`}).join('');
+ return `<div class="pg"><div class="frame">
+ <h4>แบบประเมินทดลองงานเพื่อบรรจุเป็นพนักงานประจำ</h4>
+ <div class="rd">${rounds}</div>
+ <div class="hd"><b>ชื่อ-นามสกุล</b><span>${esc(emp.name)}</span><b>รหัสพนักงาน</b><span>${esc(emp.code)}</span>
+ <b>แผนก/ฝ่าย</b><span>${esc(emp.dept)}</span><b>ตำแหน่ง</b><span>${esc(emp.position)}</span>
+ <b>ระยะทดลองงานตั้งแต่วันที่</b><span>${thL(emp.start)}</span><b>ถึงวันที่</b><span>${thL(emp.end)}</span></div>
+ <div style="border-top:1px solid #000;padding:6px 0">คำอธิบาย 5 = ดีมาก, 4 = ดี, 3 = พอใช้, 2 = ปรับปรุง, 1 = ต้องปรับปรุงอย่างมาก</div>
+ <table><thead><tr><th rowspan="2">หัวข้อการประเมิน</th><th colspan="7">คะแนนประเมิน</th></tr><tr><th>คะแนนรวม</th>${[5,4,3,2,1].map(n=>`<th style="width:34px">${n}</th>`).join('')}<th style="width:52px">ได้</th></tr></thead><tbody>
+ ${CRIT.map((c,i)=>{const v=+sc[i+1]||0;return `<tr><td><b>${i+1}. ${c.t}</b><br><span class="sm">พิจารณาจาก: ${c.d}</span></td><td class="c">${c.w}</td>${[5,4,3,2,1].map(n=>`<td class="c">${v===n?'<span class="bx on" style="border:0;margin:0"></span>':''}</td>`).join('')}<td class="c">${v?Math.round(c.w*v/5*100)/100:''}</td></tr>`}).join('')}
+ <tr><td style="text-align:right"><b>รวม</b></td><td class="c"><b>100</b></td><td colspan="5"></td><td class="c"><b>${p.v||''}</b></td></tr>
+ <tr><td style="text-align:right"><b>คะแนนร้อยละ</b></td><td colspan="7" class="c"><b>${p.all?p.v+' %  ('+(p.v>=PASS?'ผ่านเกณฑ์':'ไม่ผ่านเกณฑ์')+')':''}</b></td></tr></tbody></table>
+ <div style="margin-top:12px"><b>สถิติการมาทำงาน</b> ระยะทดลองงานตั้งแต่วันที่ ${thL(emp.start)} ถึง ${thL(emp.end)}</div>
+ <table style="width:70%;margin-top:4px"><tr>${ATT.map(([,t])=>`<th>${t}</th>`).join('')}</tr><tr>${ATT.map(([k])=>`<td class="c">${A[k]===''||A[k]==null?'-':esc(A[k])}</td>`).join('')}</tr></table>
+ <div style="margin-top:auto"><div style="width:220px;text-align:center">( ${L(hr?hr.n:'')} )<br>HR</div>
+ <p style="margin:10px 0 0"><b>หมายเหตุ</b> คะแนนผ่านประเมินเพื่อบรรจุเป็นพนักงาน ต้องมีคะแนนไม่ต่ำกว่าร้อยละ ${PASS}</p></div>
+ </div></div>
+ <div class="pg"><div class="frame">
+ <b>ความคิดเห็นผู้ประเมินเสนอให้</b>
+ <div style="margin:6px 0 18px">${[0,1,2,3,4].map(i=>`<span class="ln w">${i+1}&nbsp;&nbsp;${esc(C[i])}</span>`).join('')}</div>
+ <div style="padding-left:40px;line-height:2.2">
+ <div>${box(D.type==='pass')}ผ่านการทดลองงาน และสมควรบรรจุเป็นพนักงานประจำในตำแหน่ง ${L(D.type==='pass'?D.position:'')}<br>
+ &emsp;&ensp;ตั้งแต่วันที่ ${L(D.type==='pass'?thL(D.from).replace('-',''):'')} เป็นต้นไปในอัตราค่าจ้างเดิม เดือนละ ${L(D.type==='pass'&&pay?money(pay.base):'')} บาท<br>
+ &emsp;&ensp;และปรับเงินเดือนเพิ่มขึ้นอีก ${L(D.type==='pass'&&pay?money(pay.raise):'')} บาท รวมเป็นเงิน ${L(D.type==='pass'&&pay?money(pay.total):'')} บาท<br>
+ &emsp;&ensp;มีผลตั้งแต่วันที่ ${L(D.type==='pass'&&pay?.effective?thL(pay.effective):'')} เป็นต้นไป${D.type==='pass'&&D.ceo?' &nbsp;<b>(เกินข้อตกลง ต้องให้ CEO อนุมัติ)</b>':''}</div>
+ <div>${box(D.type==='extend')}ทดลองงานต่อ ประเมินผลครั้งต่อไป วันที่ ${L(D.type==='extend'?thL(D.next):'')}</div>
+ <div>${box(D.type==='fail')}ไม่ผ่านทดลองงานและสิ้นสุดการทำงาน ตั้งแต่วันที่ ${L(D.type==='fail'?thL(D.end):'')} เป็นต้นไป</div>
+ <p style="line-height:1.6;margin-top:14px">หมายเหตุ ในกรณีที่เสนอปรับเงินเดือนหลังผ่านทดลองงาน จะพิจารณาตามข้อตกลงในการจ้างงาน<br>หากนอกเหนือจากข้อตกลง ให้ขออนุมัติจาก CEO เท่านั้น</p></div>
+ <div class="sg"><div><b>ผู้ประเมิน</b></div><div><b>ผู้อนุมัติ</b></div>
+ ${sig(sup,'ผู้บังคับบัญชา',nm(emp.supervisorId))}${sig(app,'AVP/VP/CEO',nm(emp.approverId))}
+ <div style="grid-column:1/3;margin-top:10px"><b>รับทราบการประเมิน</b></div>
+ ${sig(ack,'พนักงาน',emp.name)}${sig(hr,'HR รับทราบ','')}</div>
+ <small style="margin-top:14px">พิมพ์จากระบบประเมินทดลองงาน ${esc(ts(new Date().toISOString()))} · สถานะ: ${esc(ST[ev.status]?.[0]||'')}</small>
+ </div></div>`;
+}
+async function makePdf(id){
+ const ev=evals.get(id),emp=ev&&emps.get(ev.empId);if(!ev||!emp||!dl)return;
+ try{
+  await Promise.all([loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')]);
+  if(ev.payBy&&(admin||ev.payBy===me)&&!pays.has(id)){try{const s=await db.doc(`pay/${ev.payBy}/ev/${id}`).get();if(s.exists)pays.set(id,s.data())}catch{}}
+  const box=$('paper');useTpl(ev);box.innerHTML=paperHTML(ev,emp);await document.fonts.ready;
+  const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
+  const pages=[...box.querySelectorAll('.pg')];
+  for(let i=0;i<pages.length;i++){const c=await html2canvas(pages[i],{scale:2,backgroundColor:'#ffffff',logging:false});if(i)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',0,0,210,297)}
+  box.innerHTML='';
+  const name=`${rdays(ev)}วัน_${emp.name}.pdf`.replace(/[\\/:*?"<>|]/g,'');
+  await dl.save({filename:name,data:pdf.output('blob')});toast('บันทึก PDF แล้ว');
+ }catch(e){$('paper').innerHTML='';if(e?.code==='declined')return;toast('สร้าง PDF ไม่สำเร็จ'+(e?.code?': '+e.code:''))}
+}
+
+
+/* ---------- roles helpers ---------- */
+function seeRes(ev,emp){const R=rolesFor(emp);return R.some(r=>r!=='emp')||['approved','acknowledged','closed'].includes(ev.status)}
+function canApprove(ev){const emp=emps.get(ev.empId);return !!emp&&(emp.approverId===me||(admin&&!emp.approverId))}
+const myEmps=()=>[...emps.values()].filter(e=>e.userId&&e.userId===me);
+const isApproverAny=()=>admin||[...emps.values()].some(e=>e.approverId===me);
+const isSupAny=()=>[...emps.values()].some(e=>e.supervisorId===me);
+
+/* ---------- home tiles ---------- */
+function homeTiles(){
+ const all=evList(),rv=rvList();const todo=all.filter(needsMe),rtodo=rv.filter(rvNeedsMe);
+ const appr=all.filter(e=>e.status==='submitted'&&canApprove(e)).length+rv.filter(canApproveRv).length;
+ const late=todo.filter(e=>daysTo(e.due)<0).length+rtodo.filter(r=>daysTo(r.due)<0).length;
+ const t=[`<a class="tile main" href="#my"><span>งานที่รอคุณ</span><b>${todo.length+rtodo.length}</b><span>${late?`เลยกำหนด ${late} รายการ`:'ไม่มีรายการเลยกำหนด'}</span></a>`];
+ if(isApproverAny())t.push(`<a class="tile" href="#approve"><span>รอคุณอนุมัติ</span><b>${appr}</b><span>เปิดกล่องอนุมัติ</span></a>`);
+ const mineE=myEmps();
+ if(mineE.length){const myR=rv.filter(r=>mineE.some(e=>e.id===r.empId)&&r.rel==='sup'&&r.status==='closed');const ev=mineE.flatMap(e=>evsOf(e.id)).filter(e=>e.status!=='skipped');
+  t.push(`<a class="tile" href="#mine"><span>ผลประเมินของฉัน</span><b>${ev.filter(e=>e.status==='closed').length+myR.length}</b><span>ผลที่เสร็จสิ้นแล้ว</span></a>`)}
+ if(admin){const oc=[...cycles.values()].filter(c=>c.status==='open');const rs=rv.filter(r=>oc.some(c=>c.id===r.cycleId));t.push(`<a class="tile" href="#cycles"><span>รอบประเมินที่เปิดอยู่</span><b>${oc.length}</b><span>${rs.length?`เสร็จแล้ว ${rs.filter(r=>r.status==='closed').length}/${rs.length} แบบ`:'เปิดรอบประเมินใหม่'}</span></a>`);
+  const open=all.filter(e=>!['closed','skipped'].includes(e.status));t.push(`<a class="tile" href="#calendar"><span>ทดลองงานครบกำหนดใน 7 วัน</span><b>${open.filter(e=>daysTo(e.due)>=0&&daysTo(e.due)<=7).length}</b><span>ดูปฏิทินการประเมิน</span></a>`)}
+ else if(isSupAny())t.push(`<a class="tile" href="#calendar"><span>ปฏิทินการประเมิน</span><b>${all.filter(e=>rolesFor(emps.get(e.empId)).includes('sup')&&!['closed','skipped'].includes(e.status)&&daysTo(e.due)<=30&&daysTo(e.due)>=0).length+rv.filter(r=>r.raterId===me&&r.status!=='closed'&&daysTo(r.due)<=30).length}</b><span>ครบกำหนดใน 30 วัน</span></a>`);
+ return `<p class="sub" style="margin:0">สวัสดี ${esc(names[me]||'')}</p><div class="tiles">${t.join('')}</div>`;
+}
+/* ---------- my results (self-service) ---------- */
+function renderMine(){
+ const mineE=myEmps();
+ if(!mineE.length){$('app').innerHTML='<h1>ผลประเมินของฉัน</h1><div class="empty">บัญชีของคุณยังไม่ได้ผูกกับข้อมูลพนักงาน ติดต่อ HR ให้เลือกบัญชีของคุณในทะเบียนพนักงาน</div>';return}
+ const ids=new Set(mineE.map(e=>e.id));
+ const cyc=[...new Set(rvList().filter(r=>ids.has(r.empId)).map(r=>r.cycleId+'~'+r.empId))].map(k=>{const[cid,eid]=k.split('~');return{c:cycles.get(cid),eid}}).sort((a,b)=>(b.c.due||'').localeCompare(a.c.due||''));
+ const cycHTML=cyc.length?`<section class="card"><h2>การประเมินผลงาน</h2><div class="rcards">${cyc.map(({c,eid})=>{const rs=rvOf(c.id,eid);const sp=rs.find(r=>r.rel==='sup');const sf=rs.find(r=>r.rel==='self');const vis=sp&&RV_DONE.includes(sp.status)&&sp.percent!=null;
+  const hint=sf&&canEditRv(sf)?`<a class="chip gold" href="#rv-${esc(sf.id)}">ประเมินตนเอง</a>`:sp&&canAckRv(sp)?`<a class="chip gold" href="#rv-${esc(sp.id)}">รอคุณกดรับทราบ</a>`:'';
+  return `<div class="rcard"><a href="#cr-${esc(c.id)}~${esc(eid)}"><b>${esc(c.name)}</b></a><span class="sub">${esc(c.form?.name)} · ${th(c.due)}</span><div>${sp?chip(sp.status):''} ${hint}</div><div class="rs">${vis?`${sp.percent}% ${sp.grade?`<span class="grade">${esc(sp.grade)}</span>`:''}`:'<small>ผลจะแสดงเมื่อการประเมินเสร็จสิ้น</small>'}</div></div>`}).join('')}</div></section>`:'';
+ const prob=mineE.filter(emp=>evsOf(emp.id).length).map(emp=>{
+  const evs=evsOf(emp.id).filter(e=>e.status!=='skipped');const tot=Math.max(1,daysTo(emp.end)-daysTo(emp.start));const done=Math.min(tot,Math.max(0,-daysTo(emp.start)));
+  return `<section class="card"><h2>ทดลองงาน · ${esc(emp.position||'')}</h2><p class="sub">ทดลองงาน ${thL(emp.start)} – ${thL(emp.end)} · ${esc(EST[emp.status]||'')}</p>
+  <div class="prog" title="ผ่านไป ${done} จาก ${tot} วัน"><i style="width:${done/tot*100}%"></i></div><p class="sub">ผ่านไป ${done} จาก ${tot} วัน</p>
+  <div class="rcards">${evs.map(ev=>{useTpl(ev);const p=pct(ev.scores);const vis=['approved','acknowledged','closed'].includes(ev.status);
+   const hint=ev.status==='approved'?'<span class="chip gold">รอคุณกดรับทราบ</span>':['pending','draft','returned'].includes(ev.status)&&!ev.self?.at?'<span class="chip gold">ประเมินตนเองได้</span>':ev.self?.at?'<span class="chip">ประเมินตนเองแล้ว</span>':'';
+   return `<a class="rcard" href="#ev-${esc(ev.id)}"><b>ครั้งที่ ${ev.round} · ครบ ${rdays(ev)} วัน</b><span class="sub">${th(ev.due)}</span><div>${chip(ev.status)} ${hint}</div><div class="rs">${vis&&p.all?`${p.v}% <small>${p.v>=PASS?'ผ่านเกณฑ์':'ไม่ผ่านเกณฑ์'}</small>`:'<small>ผลจะแสดงเมื่ออนุมัติแล้ว</small>'}</div></a>`}).join('')}</div></section>`}).join('');
+ $('app').innerHTML='<h1>ผลประเมินของฉัน</h1><p class="sub">ประเมินตนเองก่อนครบกำหนด และกดรับทราบเมื่อผลประเมินได้รับการอนุมัติ</p>'+(cycHTML+prob||'<div class="empty">ยังไม่มีการประเมินของคุณ</div>');
+ useCur();
+}
+/* ---------- approval inbox ---------- */
+const selA=new Set();
+function renderApprove(){
+ const rows=evList().filter(e=>e.status==='submitted'&&canApprove(e)).sort((a,b)=>(a.submittedAt||'').localeCompare(b.submittedAt||''));
+ const rrows=rvList().filter(canApproveRv).sort((a,b)=>(a.submittedAt||'').localeCompare(b.submittedAt||''));
+ const allIds=[...rows.map(r=>r.id),...rrows.map(r=>r.id)];
+ [...selA].forEach(i=>{if(!allIds.includes(i))selA.delete(i)});
+ const by=x=>[...(x.log||[])].reverse().find(l=>/^ส่งผล/.test(l.step));
+ const tr=(id,href,emp,what,score,prop)=>{const b=by(id.ev);return `<tr><td><input type="checkbox" class="chk" data-sel="${esc(id.id)}" aria-label="เลือก ${esc(emp.name)}" ${selA.has(id.id)?'checked':''}></td><td><a href="${href}"><b>${esc(emp.name)}</b></a><div class="sub">${esc(emp.dept)} · ${esc(emp.position)}</div></td><td>${what}</td><td>${score}</td><td>${prop}</td><td>${esc(b?nm(b.by):'')}<div class="sub">${b?ts(b.at):''}</div></td></tr>`};
+ const body=[...rrows.map(r=>{const emp=emps.get(r.empId),c=cycles.get(r.cycleId),f=c.form;const ps=f.pass!==''&&f.pass!=null;return tr({id:r.id,ev:r},'#rv-'+esc(r.id),emp,`${esc(c.name)}<div class="sub">${esc(CAT[f.cat]||'')}</div>`,r.percent!=null?`<b>${r.percent}%</b> ${r.grade?`<span class="grade">${esc(r.grade)}</span>`:''}${ps?` <span class="chip ${r.percent>=f.pass?'act':'bad'}">${r.percent>=f.pass?'ผ่านเกณฑ์':'ไม่ผ่าน'}</span>`:''}`:'-','-')}),
+  ...rows.map(ev=>{const emp=emps.get(ev.empId);const p=pctOf(ev);return tr({id:ev.id,ev},'#ev-'+esc(ev.id),emp,`ทดลองงาน ครั้งที่ ${ev.round}<div class="sub">${th(ev.due)}</div>`,`<b>${p.v}%</b> <span class="chip ${p.ok?'act':'bad'}">${p.ok?'ผ่านเกณฑ์':'ไม่ผ่าน'}</span>`,`${esc(RES[ev.decision?.type]||'-')}${ev.decision?.ceo?' <span class="chip gold">ต้องให้ CEO อนุมัติ</span>':''}`)})].join('');
+ const n=allIds.length;
+ $('app').innerHTML=`<h1>กล่องอนุมัติ</h1><p class="sub">${n?`มี ${n} รายการรออนุมัติ เลือกหลายรายการแล้วอนุมัติพร้อมกันได้ หรือเปิดดูทีละรายการ`:'ไม่มีรายการรออนุมัติ'}</p>
+ ${n?`<div class="scroll"><table class="stack"><thead><tr><th><input type="checkbox" class="chk" id="caAll" aria-label="เลือกทั้งหมด" ${selA.size===n?'checked':''}></th><th>พนักงาน</th><th>การประเมิน</th><th>คะแนน</th><th>ข้อเสนอ</th><th>ส่งโดย</th></tr></thead><tbody>${body}</tbody></table></div>
+ <div class="card" style="margin-top:16px"><label for="bulkNote">หมายเหตุ (ไม่บังคับ)</label><textarea id="bulkNote"></textarea><div class="acts"><button class="btn" id="bulkGo" type="button" ${selA.size?'':'disabled'}>อนุมัติที่เลือก (${selA.size})</button></div><p class="sub">การส่งกลับให้แก้ไขต้องเปิดรายการนั้นแล้วระบุเหตุผล</p></div>`
+ :'<div class="empty">เมื่อผู้ประเมินส่งผล รายการจะขึ้นที่นี่</div>'}`;
+ useCur();
+}
+async function bulkApprove(){
+ const note=$('bulkNote')?.value.trim()||'';let n=0;const b=$('bulkGo');b.disabled=true;
+ for(const id of [...selA]){const now=new Date().toISOString();const ev=evals.get(id),rv=reviews.get(id);
+  try{if(ev&&ev.status==='submitted'&&canApprove(ev)){await db.doc('evals/'+id).update({status:'approved',updatedAt:now,log:[...(ev.log||[]),{step:'อนุมัติผลการประเมิน',by:me,at:now,note}]});n++}
+   else if(rv&&canApproveRv(rv)){await db.doc('reviews/'+id).update({status:formOfRv(rv).ack?'approved':'closed',updatedAt:now,log:[...(rv.log||[]),{step:'อนุมัติผลการประเมิน',by:me,at:now,note}]});n++}
+   selA.delete(id)}catch(err){toast('อนุมัติไม่สำเร็จบางรายการ: '+(err?.code||'error'));break}}
+ toast(`อนุมัติแล้ว ${n} รายการ`);render();
+}
+/* ---------- calendar ---------- */
+let cal=null;
+const WD=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+function renderCalendar(){
+ if(!cal){const d=new Date();cal={y:d.getFullYear(),m:d.getMonth()}}
+ const evs=evList().filter(e=>e.status!=='skipped'&&(admin||rolesFor(emps.get(e.empId)).some(r=>r==='sup'||r==='app')));
+ const first=new Date(cal.y,cal.m,1),start=new Date(cal.y,cal.m,1-first.getDay());const t=today();
+ const by={};const put=(d,h,st)=>(by[d]??=[]).push({h,st});
+ evs.forEach(e=>{const emp=emps.get(e.empId);const c=e.status==='closed'?'done':daysTo(e.due)<0?'late':'';put(e.due,`<a class="${c}" href="#ev-${esc(e.id)}" title="${esc(emp.name)} · ${esc(ST[e.status]?.[0])}">${esc(emp.name)} · ทดลองงานครั้งที่ ${e.round}</a>`,e.status)});
+ if(admin)[...cycles.values()].forEach(c=>{const s=cycStats(c.id);const cl=s.n&&s.done===s.n?'done':daysTo(c.due)<0&&s.done<s.n?'late':'';put(c.due,`<a class="cyc ${cl}" href="#cy-${esc(c.id)}" title="${esc(c.name)}">${esc(c.name)} · ส่ง ${s.done}/${s.n}</a>`,s.n&&s.done===s.n?'closed':'open')});
+ else rvList().filter(r=>r.raterId===me).forEach(r=>{const emp=emps.get(r.empId);const cl=r.status==='closed'?'done':daysTo(r.due)<0?'late':'';put(r.due,`<a class="cyc ${cl}" href="#rv-${esc(r.id)}">${esc(r.rel==='self'?'ประเมินตนเอง':emp.name)} · ${esc(cycles.get(r.cycleId).name)}</a>`,r.status)});
+ const cells=[];for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=ymd(d);const items=by[k]||[];const out=d.getMonth()!==cal.m;
+  if(i>=35&&out&&d.getDay()===0)break;
+  cells.push(`<div class="${out?'out':''} ${items.length?'':'e'} ${k===t?'td':''}"><span class="n">${d.getDate()}</span><span class="dl">${d.toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'short'})}</span>${items.map(x=>x.h).join('')}</div>`)}
+ const inMonth=Object.entries(by).filter(([k])=>{const d=pd(k);return d.getFullYear()===cal.y&&d.getMonth()===cal.m}).flatMap(([k,v])=>v.map(x=>({k,...x})));
+ $('app').innerHTML=`<div class="calh"><h1 style="flex:1 1 auto">${first.toLocaleDateString('th-TH',{month:'long',year:'numeric'})}</h1><button class="btn ghost" data-cal="-1" type="button" aria-label="เดือนก่อน">‹ ก่อนหน้า</button><button class="btn ghost" data-cal="0" type="button">เดือนนี้</button><button class="btn ghost" data-cal="1" type="button" aria-label="เดือนถัดไป">ถัดไป ›</button></div>
+ <p class="sub">ครบกำหนดเดือนนี้ ${inMonth.length} รายการ · เสร็จแล้ว ${inMonth.filter(x=>x.st==='closed').length} · เลยกำหนด ${inMonth.filter(x=>x.st!=='closed'&&daysTo(x.k)<0).length} <span class="legend"><i></i>ทดลองงาน <i class="cy"></i>รอบประเมิน</span></p>
+ <div class="cal">${WD.map(w=>`<div class="wd">${w}</div>`).join('')}${cells.join('')}</div>
+ ${inMonth.length?'':'<div class="empty calnone">ไม่มีรายการที่ครบกำหนดในเดือนนี้</div>'}`;
+}
+/* ---------- employee profile ---------- */
+function renderProfile(id){
+ const emp=emps.get(id);const R=emp?rolesFor(emp):[];
+ if(!emp||!R.length){$('app').innerHTML='<div class="empty">ไม่พบข้อมูลพนักงาน หรือคุณไม่มีสิทธิ์เปิด</div>';return}
+ const evs=evsOf(id);const tot=Math.max(1,daysTo(emp.end)-daysTo(emp.start));const done=Math.min(tot,Math.max(0,-daysTo(emp.start)));
+ const sc=evs.map(e=>({e,p:pctOf(e),vis:seeRes(e,emp)&&SCORED.includes(e.status)}));
+ $('app').innerHTML=`<a href="${admin?'#people':'#my'}" class="sub">← กลับ</a>
+ <div class="bar" style="align-items:center;margin-top:8px"><div style="flex:1 1 320px"><h1>${esc(emp.name)}</h1><div class="sub">${esc(emp.code)} · ${esc(emp.dept)} · ${esc(emp.position)}</div></div><div style="flex:0 0 auto"><span class="chip ${emp.status==='passed'?'done':emp.status==='failed'?'bad':'act'}">${esc(EST[emp.status]||emp.status)}</span> ${admin?`<button class="btn ghost" data-edit="${esc(emp.id)}" type="button">แก้ไข</button>`:''}</div></div>
+ ${profRv(id)}${evs.length?`<section class="card"><h2>ระยะทดลองงาน</h2><p class="sub">${thL(emp.start)} – ${thL(emp.end)} · ผ่านไป ${done} จาก ${tot} วัน</p><div class="prog"><i style="width:${done/tot*100}%"></i></div>
+ <p class="sub">ผู้ประเมิน: ${esc(nm(emp.supervisorId)||'ยังไม่กำหนด')} · ผู้อนุมัติ: ${esc(nm(emp.approverId)||'ยังไม่กำหนด')}</p></section>
+ <section class="card"><h2>คะแนนแต่ละรอบ</h2>${sc.some(x=>x.vis)?`<div class="bars">${sc.map(({e,p,vis})=>`<div class="brow"><span>ครั้งที่ ${e.round} · ${th(e.due)}</span><div class="tr"><i class="${vis&&p.ok?'hi':''}" style="width:${vis?Math.min(100,p.v):0}%"></i></div><b>${vis?p.v+'%':'-'}</b></div>`).join('')}</div>`:'<p class="sub">ยังไม่มีผลประเมินที่แสดงได้</p>'}</section>
+ <div class="rcards">${evs.map(e=>{const x=sc.find(y=>y.e===e);return `<a class="rcard" href="#ev-${esc(e.id)}"><b>ครั้งที่ ${e.round} · ครบ ${rdays(e)} วัน</b><span class="sub">${th(e.due)}</span><div>${chip(e.status)} ${dueChip(e)}</div><div class="rs">${x.vis?`${x.p.v}% <small>${esc(RES[e.decision?.type]||'')}</small>`:'<small>-</small>'}</div></a>`}).join('')}</div>`:''}`;
+ useCur();
+}
+
+/* ---------- notifications ---------- */
+let seenAt='',bellOpen=false,prefsRef=null;
+function notifs(){
+ const out=[];
+ for(const ev of evList()){const emp=emps.get(ev.empId);const R=rolesFor(emp);if(!R.length)continue;const n=emp.name,rd=`ครั้งที่ ${ev.round}`;
+  for(const l of ev.log||[]){if(!l.at||l.by===me)continue;let t='';const who=nm(l.by);
+   if(/^ส่งผลประเมิน/.test(l.step)&&canApprove(ev))t=`${who} ส่งผลประเมิน ${n} ${rd}${ev.status==='submitted'?' รอคุณอนุมัติ':''}`;
+   else if(/^อนุมัติ/.test(l.step)&&R.some(r=>r!=='app'))t=R.length===1&&R[0]==='emp'?`ผลประเมิน${rd}ของคุณได้รับการอนุมัติแล้ว กรุณากดรับทราบ`:`ผลประเมิน ${n} ${rd} ได้รับการอนุมัติ`;
+   else if(/^ส่งกลับ/.test(l.step)&&(R.includes('sup')||R.includes('hr')))t=`ผลประเมิน ${n} ${rd} ถูกส่งกลับให้แก้ไข${l.note?': '+l.note:''}`;
+   else if(/ปิดรอบ/.test(l.step)&&(R.includes('sup')||R.includes('emp')))t=R.length===1&&R[0]==='emp'?`ปิดรอบประเมิน${rd}ของคุณแล้ว`:`ปิดรอบประเมิน ${n} ${rd} แล้ว`;
+   else if(/รับทราบ/.test(l.step)&&(R.includes('hr')||R.includes('sup')))t=`${n} รับทราบผลประเมิน ${rd} แล้ว`;
+   else if(/ประเมินตนเอง/.test(l.step)&&(R.includes('sup')||R.includes('hr')))t=`${n} ส่งการประเมินตนเอง ${rd} แล้ว`;
+   if(t)out.push({t,at:l.at,id:ev.id})}}
+ out.push(...rvNotifs());
+ return out.sort((a,b)=>b.at.localeCompare(a.at)).slice(0,40);
+}
+function reminders(){const a=evList().filter(needsMe).filter(e=>daysTo(e.due)<=7).map(e=>{const d=daysTo(e.due),emp=emps.get(e.empId);return{due:e.due,href:'#ev-'+e.id,t:`${emp.userId===me&&!rolesFor(emp).includes('sup')?'รอบทดลองงานของคุณ':esc(emp.name)} ครั้งที่ ${e.round} ${d<0?`เลยกำหนด ${-d} วัน`:d===0?'ครบกำหนดวันนี้':`ครบกำหนดในอีก ${d} วัน`}`,late:d<0}});
+ const b=rvList().filter(r=>canEditRv(r)&&daysTo(r.due)<=7).map(r=>{const d=daysTo(r.due);return{due:r.due,href:'#rv-'+r.id,t:`${r.rel==='self'?'ประเมินตนเอง':esc(emps.get(r.empId).name)} · ${esc(cycles.get(r.cycleId).name)} ${d<0?`เลยกำหนด ${-d} วัน`:d===0?'ครบกำหนดวันนี้':`ครบกำหนดในอีก ${d} วัน`}`,late:d<0}});
+ return [...a,...b].sort((x,y)=>x.due.localeCompare(y.due))}
+function renderBell(){
+ const b=$('bellBtn');if(!b)return;const N=notifs(),un=N.filter(x=>x.at>seenAt).length,rm=reminders();
+ b.innerHTML=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>${un+rm.filter(r=>r.late).length?`<b>${un+rm.filter(r=>r.late).length}</b>`:''}`;
+ b.setAttribute('aria-label',`การแจ้งเตือน ${un} รายการใหม่`);
+ const p=$('np');p.hidden=!bellOpen;if(!bellOpen)return;
+ p.innerHTML=`<div class="nph"><b>การแจ้งเตือน</b>${un&&prefsRef?'<button type="button" id="readAll">อ่านทั้งหมดแล้ว</button>':''}</div>
+ ${rm.length?`<div class="nps">ใกล้ครบกำหนด</div>${rm.map(r=>`<a href="${esc(r.href)}" class="${r.late?'late':''}">${r.t}</a>`).join('')}`:''}
+ <div class="nps">ล่าสุด</div>${N.length?N.map(x=>`<a href="${esc(x.href||'#ev-'+x.id)}" class="${x.at>seenAt?'new':''}">${esc(x.t)}<small>${ts(x.at)}</small></a>`).join(''):'<p class="sub" style="padding:12px 16px;margin:0">ยังไม่มีการแจ้งเตือน</p>'}`;
+}
+async function markRead(){const now=new Date().toISOString();seenAt=now;renderBell();try{await prefsRef?.set({seenAt:now})}catch{}}
+
+/* ---------- form template settings ---------- */
+let tplD=null,tplApply=true;
+function renderSettings(){
+ if(!tplD)tplD=JSON.parse(JSON.stringify({name:TPL.name||'',crit:TPL.crit,pass:TPL.pass,rounds:TPL.rounds}));
+ const used=evList().filter(e=>tplOf(e).v===TPL.v).length;
+ $('app').innerHTML=`<h1>ตั้งค่าแบบประเมิน</h1><p class="sub">แบบฟอร์มที่ใช้อยู่: ${esc(TPL.name||'')} · ใช้ใน ${used} รอบ · การแก้ไขมีผลกับรอบที่สร้างใหม่ รอบเดิมคงใช้แบบฟอร์มเดิมเพื่อให้ผลไม่เปลี่ยน</p>
+ <section class="card"><label for="tn">ชื่อแบบฟอร์ม</label><input id="tn" value="${esc(tplD.name)}"></section>
+ <section class="card"><h2>หัวข้อการประเมินและน้ำหนัก</h2><p class="sub" id="wsum"></p>
+ ${tplD.crit.map((c,i)=>`<div class="trow"><div><label for="tc_${i}">${i+1}. หัวข้อ</label><input id="tc_${i}" value="${esc(c.t)}"></div><div><label for="td_${i}">พิจารณาจาก</label><input id="td_${i}" value="${esc(c.d)}"></div><div><label for="tw_${i}">น้ำหนัก</label><input id="tw_${i}" type="number" min="1" max="100" value="${esc(c.w)}"></div><div class="mini"><button type="button" data-ta="up" data-i="${i}" aria-label="ย้ายขึ้น" ${i?'':'disabled'}>↑</button><button type="button" data-ta="down" data-i="${i}" aria-label="ย้ายลง" ${i<tplD.crit.length-1?'':'disabled'}>↓</button><button type="button" data-ta="del" data-i="${i}" aria-label="ลบหัวข้อ">ลบ</button></div></div>`).join('')}
+ <div class="acts"><button class="btn ghost" type="button" data-ta="add">+ เพิ่มหัวข้อ</button></div></section>
+ <section class="card"><h2>เกณฑ์ผ่าน</h2><div class="grid2"><div><label for="tp">คะแนนร้อยละขั้นต่ำเพื่อผ่านทดลองงาน</label><input id="tp" type="number" min="1" max="100" value="${esc(tplD.pass)}"></div></div></section>
+ <section class="card"><h2>รอบการประเมิน</h2><p class="sub">วันครบกำหนด = วันเริ่มทดลองงาน + จำนวนวันที่ระบุ · รอบสุดท้ายใช้เป็นวันสิ้นสุดทดลองงาน</p>
+ ${tplD.rounds.map((r,i)=>`<div class="trow r"><div><label for="rd_${i}">ครั้งที่ ${i+1}: ชื่อรอบ "ครบ … วัน"</label><input id="rd_${i}" type="number" min="1" value="${esc(r.days)}"></div><div><label for="ro_${i}">ครบกำหนดเมื่อวันเริ่ม + (วัน)</label><input id="ro_${i}" type="number" min="1" value="${esc(r.off)}"></div><div class="mini"><button type="button" data-ta="rdel" data-i="${i}" aria-label="ลบรอบ" ${tplD.rounds.length>1?'':'disabled'}>ลบ</button></div></div>`).join('')}
+ <div class="acts"><button class="btn ghost" type="button" data-ta="radd" ${tplD.rounds.length<5?'':'disabled'}>+ เพิ่มรอบ</button></div></section>
+ <label style="display:flex;gap:8px;align-items:center;color:var(--ink);margin:8px 0 16px"><input type="checkbox" id="tapply" class="chk" ${tplApply?'checked':''}> ใช้หัวข้อและเกณฑ์ใหม่กับรอบที่ยังไม่เริ่มประเมินด้วย</label>
+ <div class="acts"><button class="btn" type="button" data-ta="save">บันทึกแบบฟอร์ม</button><button class="btn ghost" type="button" data-ta="undo">ยกเลิกการแก้ไข</button><button class="btn ghost" type="button" data-ta="def">คืนค่าตามฟอร์มกระดาษ</button></div>`;
+ wsum();
+}
+function wsum(){const s=tplD.crit.reduce((a,c)=>a+(+c.w||0),0);const el=$('wsum');if(el){el.textContent=`น้ำหนักรวม ${s} จาก 100${s===100?' ✓':' — ต้องรวมได้ 100 พอดี'}`;el.className=s===100?'ok':'err'}}
+function readTpl(){tplD.name=$('tn')?.value??tplD.name;tplD.crit.forEach((c,i)=>{if($('tc_'+i)){c.t=$('tc_'+i).value;c.d=$('td_'+i).value;c.w=$('tw_'+i).value===''?'':+$('tw_'+i).value}});const p=$('tp');if(p)tplD.pass=p.value===''?'':+p.value;tplD.rounds.forEach((r,i)=>{if($('rd_'+i)){r.days=+$('rd_'+i).value;r.off=+$('ro_'+i).value}})}
+async function tplAct(a,i){
+ readTpl();const C=tplD.crit,Rd=tplD.rounds;
+ if(a==='up'&&i>0)[C[i-1],C[i]]=[C[i],C[i-1]];
+ else if(a==='down'&&i<C.length-1)[C[i+1],C[i]]=[C[i],C[i+1]];
+ else if(a==='del'){if(C.length>1)C.splice(i,1)}
+ else if(a==='add')C.push({t:'',d:'',w:''});
+ else if(a==='radd'){const l=Rd.at(-1);Rd.push({days:l.days+30,off:l.off+30})}
+ else if(a==='rdel'){if(Rd.length>1)Rd.splice(i,1)}
+ else if(a==='undo'){tplD=null}
+ else if(a==='def'){tplD=JSON.parse(JSON.stringify({name:DEF_TPL.name,crit:DEF_CRIT,pass:80,rounds:DEF_ROUNDS}))}
+ else if(a==='save'){
+  const s=C.reduce((x,c)=>x+(+c.w||0),0);
+  if(C.some(c=>!c.t.trim()))return toast('กรอกชื่อหัวข้อให้ครบทุกข้อ');
+  if(C.some(c=>!(+c.w>0)))return toast('น้ำหนักแต่ละข้อต้องมากกว่า 0');
+  if(s!==100)return toast(`น้ำหนักรวมต้องเท่ากับ 100 (ตอนนี้ ${s})`);
+  if(!(+tplD.pass>0&&+tplD.pass<=100))return toast('เกณฑ์ผ่านต้องอยู่ระหว่าง 1–100');
+  if(Rd.some((r,j)=>!(r.off>0&&r.days>0)||(j&&r.off<=Rd[j-1].off)))return toast('วันครบกำหนดแต่ละรอบต้องมากกว่ารอบก่อนหน้า');
+  const tpl={v:'t'+Date.now().toString(36),name:tplD.name.trim()||'แบบประเมินทดลองงาน',crit:C.map(c=>({t:c.t.trim(),d:c.d.trim(),w:+c.w})),pass:+tplD.pass,rounds:Rd.map((r,j)=>({n:j+1,days:+r.days,off:+r.off}))};
+  tplApply=!!$('tapply')?.checked;
+  try{await db.doc('config/form').set({tpl,updatedAt:new Date().toISOString(),by:me});TPL=tpl;let n=0;
+   if(tplApply)for(const e of evList().filter(e=>e.status==='pending'&&!e.self?.at&&e.round<=tpl.rounds.length)){await db.doc('evals/'+e.id).update({tpl,scores:{},updatedAt:new Date().toISOString()});n++}
+   tplD=null;toast(`บันทึกแบบฟอร์มแล้ว${n?` · ปรับใช้กับ ${n} รอบที่ยังไม่เริ่ม`:''}`)}catch(err){toast('บันทึกไม่สำเร็จ: '+(err?.code||'error'))}
+ }
+ renderSettings();
+}
+
+
+/* ================= general evaluations (forms · cycles · reviews) ================= */
+const forms=new Map(),cycles=new Map(),reviews=new Map();
+const CAT={annual:'ประเมินผลงานประจำปี',mid:'ประเมินผลงานกลางปี',kpi:'ประเมิน KPI',comp:'ประเมินสมรรถนะ (Competency)',p360:'ประเมิน 360 องศา',promo:'ประเมินเลื่อนตำแหน่ง',train:'ประเมินหลังการอบรม',other:'อื่นๆ'};
+const REL={sup:'ผู้บังคับบัญชา',self:'ตนเอง',peer:'เพื่อนร่วมงาน',sub:'ผู้ใต้บังคับบัญชา'};
+const RELO=['sup','self','peer','sub'];
+const DEF_GR=[{g:'A',min:90,t:'ดีเยี่ยม'},{g:'B',min:80,t:'ดี'},{g:'C',min:70,t:'พอใช้'},{g:'D',min:60,t:'ต้องปรับปรุง'},{g:'E',min:0,t:'ต่ำกว่าที่คาดหวัง'}];
+const STARTERS=[
+ {name:'ประเมินผลการปฏิบัติงานประจำปี',cat:'annual',desc:'ผลงานตาม KPI 60% และพฤติกรรมการทำงาน 40% ใช้ประกอบการขึ้นเงินเดือนและโบนัส',crit:[
+  {s:'ส่วนที่ 1 ผลงาน (KPI)',t:'ผลสำเร็จตามเป้าหมาย/KPI',d:'ยอดขาย เป้าหมาย หรือตัวชี้วัดที่ตกลงไว้ต้นปี',w:30},
+  {s:'ส่วนที่ 1 ผลงาน (KPI)',t:'คุณภาพของงาน',d:'ความถูกต้อง ครบถ้วน ไม่ต้องแก้ไขซ้ำ',w:15},
+  {s:'ส่วนที่ 1 ผลงาน (KPI)',t:'ปริมาณงานและความรวดเร็ว',d:'ทำงานได้ตามปริมาณและกำหนดเวลา',w:15},
+  {s:'ส่วนที่ 2 พฤติกรรมการทำงาน',t:'ความรับผิดชอบและความทุ่มเท',d:'ติดตามงานจนสำเร็จ ไม่ต้องคอยกำกับ',w:10},
+  {s:'ส่วนที่ 2 พฤติกรรมการทำงาน',t:'การทำงานเป็นทีมและการสื่อสาร',d:'ประสานงาน ช่วยเหลือ และสื่อสารชัดเจน',w:10},
+  {s:'ส่วนที่ 2 พฤติกรรมการทำงาน',t:'การเรียนรู้และพัฒนาตนเอง',d:'เปิดรับคำแนะนำและพัฒนาทักษะใหม่',w:10},
+  {s:'ส่วนที่ 2 พฤติกรรมการทำงาน',t:'ระเบียบวินัยและการมาทำงาน',d:'การมาทำงาน ขาด ลา มาสาย และการปฏิบัติตามระเบียบ',w:10}],
+  questions:['จุดแข็งของพนักงาน','สิ่งที่ควรพัฒนา','เป้าหมายและแผนพัฒนาในปีถัดไป'],grades:DEF_GR,pass:'',rel:{sup:true,self:true,peer:false,sub:false},approve:true,ack:true,anon:false},
+ {name:'ประเมินผลงานกลางปี',cat:'mid',desc:'ทบทวนความคืบหน้าครึ่งปี ไม่ผูกกับเงินเดือน',crit:[
+  {s:'',t:'ความคืบหน้าตามเป้าหมาย',d:'เทียบกับเป้าหมายที่ตั้งไว้ต้นปี',w:50},{s:'',t:'คุณภาพของงาน',d:'',w:25},{s:'',t:'พฤติกรรมการทำงาน',d:'',w:25}],
+  questions:['สิ่งที่ทำได้ดีในครึ่งปีแรก','สิ่งที่ต้องเร่งในครึ่งปีหลัง'],grades:DEF_GR,pass:'',rel:{sup:true,self:true,peer:false,sub:false},approve:false,ack:true,anon:false},
+ {name:'ประเมิน 360 องศา',cat:'p360',desc:'ผู้บังคับบัญชา เพื่อนร่วมงาน ลูกน้อง และตนเอง ประเมินพฤติกรรมของพนักงานคนเดียวกัน ไม่แสดงชื่อผู้ประเมินให้พนักงานเห็น',crit:[
+  {s:'',t:'การสื่อสาร',d:'สื่อสารชัดเจน รับฟังผู้อื่น',w:20},{s:'',t:'การทำงานเป็นทีม',d:'ร่วมมือ ช่วยเหลือ แบ่งปันข้อมูล',w:20},{s:'',t:'ภาวะผู้นำ',d:'เป็นแบบอย่าง ตัดสินใจ รับผิดชอบผลลัพธ์',w:20},{s:'',t:'ความรับผิดชอบ',d:'ทำตามที่รับปาก ตรงเวลา',w:20},{s:'',t:'การแก้ปัญหา',d:'คิดหาทางออก ไม่ปล่อยปัญหาค้าง',w:20}],
+  questions:['สิ่งที่ควรทำต่อไป','สิ่งที่ควรปรับปรุง'],grades:DEF_GR,pass:'',rel:{sup:true,self:true,peer:true,sub:true},approve:false,ack:false,anon:true},
+ {name:'ประเมินเพื่อเลื่อนตำแหน่ง',cat:'promo',desc:'ใช้เมื่อเสนอเลื่อนตำแหน่งหรือปรับระดับ ผ่านการอนุมัติก่อนแจ้งพนักงาน',crit:[
+  {s:'',t:'ผลงานที่ผ่านมา',d:'ผลงานย้อนหลัง 1 ปี',w:30},{s:'',t:'ความรู้ความสามารถสำหรับตำแหน่งใหม่',d:'',w:25},{s:'',t:'ภาวะผู้นำและการบริหารทีม',d:'',w:20},{s:'',t:'การตัดสินใจและแก้ปัญหา',d:'',w:15},{s:'',t:'ความประพฤติและวินัย',d:'',w:10}],
+  questions:['ตำแหน่ง/ระดับที่เสนอ และวันที่มีผล','เหตุผลที่เสนอเลื่อนตำแหน่ง'],grades:DEF_GR,pass:80,rel:{sup:true,self:false,peer:false,sub:false},approve:true,ack:true,anon:false},
+ {name:'ประเมินหลังการอบรม',cat:'train',desc:'ติดตามผลการนำความรู้จากการอบรมไปใช้ ประมาณ 1–3 เดือนหลังอบรม',crit:[
+  {s:'',t:'ความรู้ความเข้าใจที่ได้รับ',d:'',w:30},{s:'',t:'การนำไปใช้ในงานจริง',d:'',w:40},{s:'',t:'ทัศนคติและพฤติกรรมที่เปลี่ยนไป',d:'',w:30}],
+  questions:['หลักสูตรที่อบรม','ผลลัพธ์ที่เห็นหลังการอบรม'],grades:DEF_GR,pass:'',rel:{sup:true,self:true,peer:false,sub:false},approve:false,ack:false,anon:false}];
+const fpct=(f,sc)=>{let t=0,all=true;(f.crit||[]).forEach((c,i)=>{const v=+sc?.[i+1];if(v)t+=c.w*v/5;else all=false});return{v:Math.round(t*100)/100,all}};
+const gradeOf=(f,v)=>v==null||v===''?null:[...(f.grades||[])].sort((a,b)=>b.min-a.min).find(x=>v>=x.min)||null;
+const formOfRv=r=>cycles.get(r.cycleId)?.form||{crit:[],questions:[],grades:[],rel:{}};
+const rvList=()=>[...reviews.values()].filter(r=>emps.has(r.empId)&&cycles.has(r.cycleId));
+const rvOf=(cid,eid)=>rvList().filter(r=>r.cycleId===cid&&r.empId===eid).sort((a,b)=>RELO.indexOf(a.rel)-RELO.indexOf(b.rel));
+const RV_DONE=['approved','closed'];
+function canEditRv(r){const c=cycles.get(r.cycleId);if(!c||c.status!=='open'||!['pending','draft','returned'].includes(r.status))return false;return r.raterId?r.raterId===me:admin}
+function canApproveRv(r){const e=emps.get(r.empId);return r.status==='submitted'&&!!e&&(e.approverId===me||(admin&&!e.approverId))}
+function canAckRv(r){return r.status==='approved'&&emps.get(r.empId)?.userId===me}
+function rvNeedsMe(r){return canEditRv(r)||canApproveRv(r)||canAckRv(r)}
+function anonFor(r){return (r.rel==='peer'||r.rel==='sub')&&formOfRv(r).anon&&!admin&&r.raterId!==me}
+function seeRv(r){const e=emps.get(r.empId);if(!e)return false;if(admin||r.raterId===me)return true;
+ if(e.approverId===me||e.supervisorId===me)return !anonFor(r);
+ if(e.userId===me)return r.rel==='self'||(r.rel==='sup'&&RV_DONE.includes(r.status));return false}
+function seeResult(cid,eid){const e=emps.get(eid);return !!e&&(admin||e.supervisorId===me||e.approverId===me||e.userId===me)}
+function raterName(r){if(anonFor(r))return 'ไม่แสดงชื่อ';return r.raterId?nm(r.raterId):(r.rel==='sup'?'HR (ยังไม่กำหนดผู้บังคับบัญชา)':'-')}
+function rvTitle(r){const c=cycles.get(r.cycleId);return `${c?.name||''}`}
+function rvRow(r){const e=emps.get(r.empId)||{};const c=cycles.get(r.cycleId);const f=formOfRv(r);const vis=seeRv(r)&&r.percent!=null&&(r.raterId===me||admin||RV_DONE.includes(r.status)||r.rel!=='sup');
+ const what=canApproveRv(r)?'รออนุมัติ':canAckRv(r)?'รอคุณรับทราบ':r.rel==='self'?'ประเมินตนเอง':`ประเมินในฐานะ${REL[r.rel]}`;
+ return `<tr class="go" data-rv="${esc(r.id)}"><td><b>${esc(e.name)}</b><div class="sub">${esc(e.code)} · ${esc(e.position)}</div></td><td>${esc(c?.name)}<div class="sub">${esc(what)} · ภายใน ${th(r.due)}</div></td><td>${chip(r.status)} ${dueChip(r)}</td><td>${vis?`<b>${r.percent}%</b>${r.grade?` <span class="grade">${esc(r.grade)}</span>`:''}`:'-'}</td></tr>`}
+function rvTable(list){return `<div class="scroll"><table class="stack"><thead><tr><th>พนักงาน</th><th>รอบประเมิน</th><th>สถานะ</th><th>ผล</th></tr></thead><tbody>${list.map(rvRow).join('')}</tbody></table></div>`}
+
+/* ---------- form library ---------- */
+function renderForms(){
+ const fs=[...forms.values()].sort((a,b)=>(a.name||'').localeCompare(b.name||'','th'));
+ const used=id=>[...cycles.values()].filter(c=>c.formId===id).length;
+ const card=(f,href,extra)=>`<a class="fcard" href="${href}"><span class="chip">${esc(CAT[f.cat]||'อื่นๆ')}</span><b>${esc(f.name)}</b><span class="sub">${esc(f.desc||'')}</span><span class="sub">${(f.crit||[]).length} หัวข้อให้คะแนน · ${(f.questions||[]).length} คำถามปลายเปิด · ผู้ประเมิน: ${RELO.filter(k=>f.rel?.[k]).map(k=>REL[k]).join(', ')||'-'}${extra||''}</span></a>`;
+ $('app').innerHTML=`<div class="bar"><div><h1>แบบฟอร์มประเมิน</h1><p class="sub" style="margin:0">สร้างแบบฟอร์มได้ทุกประเภท แล้วนำไปเปิดรอบประเมินในเมนูรอบประเมิน</p></div><div class="tools"><a class="btn" href="#form-new">+ สร้างแบบฟอร์มใหม่</a></div></div>
+ <h2 style="margin:24px 0 8px">แบบฟอร์มของบริษัท</h2>
+ <div class="fgrid">${card({name:TPL.name||'แบบประเมินทดลองงาน',cat:'other',desc:'ประเมินอัตโนมัติ 3 ครั้งตามวันเริ่มงาน (60/90/119 วัน)',crit:TPL.crit,questions:['ความคิดเห็นผู้ประเมิน'],rel:{sup:true,self:true}},'#settings').replace('>อื่นๆ<','>ทดลองงาน<')}
+ ${fs.map(f=>card(f,'#form-'+f.id,` · ใช้แล้ว ${used(f.id)} รอบ`)).join('')}</div>
+ <h2 style="margin:32px 0 8px">แม่แบบสำเร็จรูป</h2><p class="sub">กด "ใช้แม่แบบนี้" เพื่อคัดลอกไปแก้ไขเป็นแบบฟอร์มของบริษัท</p>
+ <div class="fgrid">${STARTERS.map((s,i)=>`<div class="fcard"><span class="chip">${esc(CAT[s.cat])}</span><b>${esc(s.name)}</b><span class="sub">${esc(s.desc)}</span><span class="sub">${s.crit.length} หัวข้อ · ผู้ประเมิน: ${RELO.filter(k=>s.rel[k]).map(k=>REL[k]).join(', ')}</span><button class="btn ghost" type="button" data-starter="${i}">ใช้แม่แบบนี้</button></div>`).join('')}</div>`;
+}
+
+/* ---------- form builder ---------- */
+let fD=null,fDid=null;
+const clone=o=>JSON.parse(JSON.stringify(o));
+function blankForm(){return{name:'',cat:'annual',desc:'',crit:[{s:'',t:'',d:'',w:100}],questions:[''],grades:clone(DEF_GR),pass:'',rel:{sup:true,self:false,peer:false,sub:false},approve:true,ack:true,anon:false}}
+function renderFormEdit(id){
+ if(fDid!==id||!fD){fDid=id;if(id==='new')fD=blankForm();else{const f=forms.get(id);if(!f){$('app').innerHTML='<div class="empty">ไม่พบแบบฟอร์มนี้<br><br><a class="btn ghost" href="#forms">กลับ</a></div>';return}fD=clone(f);delete fD.id}}
+ const F=fD;const ck=(k,t,h)=>`<label class="ckl"><input type="checkbox" class="chk" data-fk="${k}" ${k.split('.').reduce((o,x)=>o?.[x],F)?'checked':''}> <span>${t}${h?`<small>${h}</small>`:''}</span></label>`;
+ $('app').innerHTML=`<a href="#forms" class="sub">← แบบฟอร์มทั้งหมด</a><h1 style="margin-top:8px">${id==='new'?'สร้างแบบฟอร์มใหม่':'แก้ไขแบบฟอร์ม'}</h1>
+ <p class="sub">การแก้ไขมีผลกับรอบประเมินที่เปิดใหม่เท่านั้น รอบที่เปิดไปแล้วใช้แบบฟอร์มตามตอนที่เปิด</p>
+ <section class="card"><div class="grid2"><div><label for="f_name">ชื่อแบบฟอร์ม</label><input id="f_name" value="${esc(F.name)}" placeholder="เช่น ประเมินผลงานประจำปี 2570"></div>
+ <div><label for="f_cat">ประเภท</label><select id="f_cat">${Object.entries(CAT).map(([k,t])=>`<option value="${k}" ${F.cat===k?'selected':''}>${t}</option>`).join('')}</select></div></div>
+ <div style="margin-top:12px"><label for="f_desc">คำอธิบาย (แสดงให้ผู้ประเมินเห็น)</label><textarea id="f_desc">${esc(F.desc)}</textarea></div></section>
+ <section class="card"><h2>หัวข้อให้คะแนน (ระดับ 1–5)</h2><p class="sub" id="fwsum"></p><p class="sub">ใส่ "หมวด" เพื่อจัดกลุ่มหัวข้อ เช่น ส่วนที่ 1 ผลงาน (KPI) · ส่วนที่ 2 สมรรถนะ · ไม่ต้องการคะแนนให้ลบทุกหัวข้อ แล้วใช้คำถามปลายเปิดอย่างเดียว</p>
+ ${F.crit.map((c,i)=>`<div class="trow f"><div><label for="fs_${i}">หมวด</label><input id="fs_${i}" value="${esc(c.s)}" list="fsecs"></div><div><label for="ft_${i}">${i+1}. หัวข้อ</label><input id="ft_${i}" value="${esc(c.t)}"></div><div><label for="fd_${i}">พิจารณาจาก</label><input id="fd_${i}" value="${esc(c.d)}"></div><div><label for="fw_${i}">น้ำหนัก</label><input id="fw_${i}" type="number" min="1" max="100" value="${esc(c.w)}"></div><div class="mini"><button type="button" data-fa="up" data-i="${i}" aria-label="ย้ายขึ้น" ${i?'':'disabled'}>↑</button><button type="button" data-fa="down" data-i="${i}" aria-label="ย้ายลง" ${i<F.crit.length-1?'':'disabled'}>↓</button><button type="button" data-fa="del" data-i="${i}" aria-label="ลบหัวข้อ">ลบ</button></div></div>`).join('')}
+ <datalist id="fsecs">${[...new Set(F.crit.map(c=>c.s).filter(Boolean))].map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
+ <div class="acts"><button class="btn ghost" type="button" data-fa="add">+ เพิ่มหัวข้อ</button>${F.crit.length?`<button class="btn ghost" type="button" data-fa="even">แบ่งน้ำหนักเท่ากัน</button>`:''}</div></section>
+ <section class="card"><h2>คำถามปลายเปิด</h2><p class="sub">ผู้ประเมินพิมพ์คำตอบ เช่น จุดแข็ง สิ่งที่ควรพัฒนา แผนพัฒนา</p>
+ ${F.questions.map((q,i)=>`<div class="trow q"><div><label for="fq_${i}">คำถามที่ ${i+1}</label><input id="fq_${i}" value="${esc(q)}"></div><div class="mini"><button type="button" data-fa="qdel" data-i="${i}" aria-label="ลบคำถาม">ลบ</button></div></div>`).join('')}
+ <div class="acts"><button class="btn ghost" type="button" data-fa="qadd">+ เพิ่มคำถาม</button></div></section>
+ ${F.crit.length?`<section class="card"><h2>เกรดและเกณฑ์</h2><p class="sub">ระบบคำนวณคะแนนร้อยละ แล้วให้เกรดตามช่วงคะแนนขั้นต่ำ</p>
+ ${F.grades.map((g,i)=>`<div class="trow g"><div><label for="gg_${i}">เกรด</label><input id="gg_${i}" value="${esc(g.g)}" maxlength="4"></div><div><label for="gt_${i}">ความหมาย</label><input id="gt_${i}" value="${esc(g.t)}"></div><div><label for="gm_${i}">คะแนนขั้นต่ำ (%)</label><input id="gm_${i}" type="number" min="0" max="100" value="${esc(g.min)}"></div><div class="mini"><button type="button" data-fa="gdel" data-i="${i}" aria-label="ลบเกรด" ${F.grades.length>1?'':'disabled'}>ลบ</button></div></div>`).join('')}
+ <div class="acts"><button class="btn ghost" type="button" data-fa="gadd">+ เพิ่มเกรด</button></div>
+ <div class="grid2" style="margin-top:12px"><div><label for="f_pass">เกณฑ์ผ่าน (%) — เว้นว่างถ้าไม่มี</label><input id="f_pass" type="number" min="1" max="100" value="${esc(F.pass)}"></div></div></section>`:''}
+ <section class="card"><h2>ผู้ประเมินและขั้นตอน</h2>
+ <div class="cks">${ck('rel.sup','ผู้บังคับบัญชาประเมิน','ผลหลักของการประเมิน ใช้ผู้บังคับบัญชาในทะเบียนพนักงาน')}${ck('rel.self','พนักงานประเมินตนเอง','ต้องผูกบัญชีผู้ใช้ของพนักงานไว้ในทะเบียน')}${ck('rel.peer','เพื่อนร่วมงานประเมิน','HR หรือหัวหน้าเลือกผู้ประเมินรายคน')}${ck('rel.sub','ผู้ใต้บังคับบัญชาประเมิน','สำหรับประเมินหัวหน้างาน')}</div>
+ <div class="cks" style="margin-top:12px">${ck('approve','ผลของผู้บังคับบัญชาต้องผ่านผู้อนุมัติ','AVP/VP/CEO ตามทะเบียนพนักงาน')}${ck('ack','พนักงานต้องกดรับทราบผล','')}${ck('anon','ไม่แสดงชื่อเพื่อนร่วมงาน/ลูกน้องที่ประเมิน','พนักงานและหัวหน้าเห็นเฉพาะค่าเฉลี่ย')}</div></section>
+ <div class="acts"><button class="btn" type="button" data-fa="save">บันทึกแบบฟอร์ม</button><a class="btn ghost" href="#forms">ยกเลิก</a>${id!=='new'?`<button class="btn ghost" type="button" data-fa="dup">ทำสำเนา</button><button class="btn bad" type="button" data-fa="delform" style="margin-inline-start:auto">ลบแบบฟอร์ม</button>`:''}</div>`;
+ fwsum();
+}
+function fwsum(){const el=$('fwsum');if(!el||!fD)return;if(!fD.crit.length){el.textContent='ไม่มีหัวข้อให้คะแนน';el.className='sub';return}const s=fD.crit.reduce((a,c)=>a+(+c.w||0),0);el.textContent=`น้ำหนักรวม ${s} จาก 100${s===100?' ✓':' — ต้องรวมได้ 100 พอดี'}`;el.className=s===100?'ok':'err'}
+function readF(){if(!fD||!$('f_name'))return;const F=fD,g=i=>$(i)?.value??'';F.name=g('f_name');F.cat=g('f_cat');F.desc=g('f_desc');
+ F.crit.forEach((c,i)=>{if($('ft_'+i)){c.s=g('fs_'+i);c.t=g('ft_'+i);c.d=g('fd_'+i);c.w=g('fw_'+i)===''?'':+g('fw_'+i)}});
+ F.questions=F.questions.map((q,i)=>$('fq_'+i)?g('fq_'+i):q);
+ F.grades.forEach((x,i)=>{if($('gg_'+i)){x.g=g('gg_'+i);x.t=g('gt_'+i);x.min=g('gm_'+i)===''?'':+g('gm_'+i)}});
+ if($('f_pass'))F.pass=g('f_pass')===''?'':+g('f_pass');
+ document.querySelectorAll('[data-fk]').forEach(c=>{const p=c.dataset.fk.split('.');if(p.length===2)F[p[0]][p[1]]=c.checked;else F[p[0]]=c.checked})}
+async function fAct(a,i){
+ readF();const F=fD,C=F.crit;
+ if(a==='up'&&i>0)[C[i-1],C[i]]=[C[i],C[i-1]];
+ else if(a==='down'&&i<C.length-1)[C[i+1],C[i]]=[C[i],C[i+1]];
+ else if(a==='del')C.splice(i,1);
+ else if(a==='add')C.push({s:C.at(-1)?.s||'',t:'',d:'',w:''});
+ else if(a==='even'){const n=C.length,b=Math.floor(100/n);C.forEach((c,j)=>c.w=b+(j<100-b*n?1:0))}
+ else if(a==='qadd')F.questions.push('');
+ else if(a==='qdel')F.questions.splice(i,1);
+ else if(a==='gadd')F.grades.push({g:'',t:'',min:''});
+ else if(a==='gdel'&&F.grades.length>1)F.grades.splice(i,1);
+ else if(a==='dup'){fD=clone(F);fD.name=F.name+' (สำเนา)';fDid='new';location.hash='form-new';return}
+ else if(a==='delform'){const b=document.querySelector('[data-fa=delform]');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='กดอีกครั้งเพื่อยืนยันการลบ';return}try{await db.doc('forms/'+fDid).delete();fD=null;toast('ลบแบบฟอร์มแล้ว · รอบที่เปิดไปแล้วยังใช้งานได้ตามเดิม');location.hash='forms'}catch(err){toast('ลบไม่สำเร็จ: '+(err?.code||'error'))}return}
+ else if(a==='save'){
+  F.questions=F.questions.map(q=>q.trim()).filter(Boolean);
+  if(!F.name.trim())return toast('ตั้งชื่อแบบฟอร์มก่อน');
+  if(!C.length&&!F.questions.length)return toast('ต้องมีหัวข้อให้คะแนนหรือคำถามอย่างน้อย 1 ข้อ');
+  if(C.some(c=>!c.t.trim()))return toast('กรอกชื่อหัวข้อให้ครบทุกข้อ');
+  if(C.some(c=>!(+c.w>0)))return toast('น้ำหนักแต่ละข้อต้องมากกว่า 0');
+  const s=C.reduce((x,c)=>x+(+c.w||0),0);if(C.length&&s!==100)return toast(`น้ำหนักรวมต้องเท่ากับ 100 (ตอนนี้ ${s})`);
+  if(!RELO.some(k=>F.rel[k]))return toast('เลือกผู้ประเมินอย่างน้อย 1 กลุ่ม');
+  const gr=F.grades.filter(x=>String(x.g).trim()&&x.min!=='');
+  if(C.length&&gr.some(x=>!(x.min>=0&&x.min<=100)))return toast('คะแนนขั้นต่ำของเกรดต้องอยู่ระหว่าง 0–100');
+  const out={name:F.name.trim(),cat:F.cat,desc:F.desc.trim(),crit:C.map(c=>({s:c.s.trim(),t:c.t.trim(),d:c.d.trim(),w:+c.w})),questions:F.questions,grades:gr.map(x=>({g:String(x.g).trim(),t:x.t.trim(),min:+x.min})).sort((a,b)=>b.min-a.min),pass:F.pass===''?'':+F.pass,rel:{...F.rel},approve:!!F.approve,ack:!!F.ack,anon:!!F.anon,updatedAt:new Date().toISOString(),by:me};
+  const id=fDid==='new'?'f'+uid():fDid;
+  try{await db.doc('forms/'+id).set(out);fD=null;toast('บันทึกแบบฟอร์มแล้ว');location.hash='forms'}catch(err){toast('บันทึกไม่สำเร็จ: '+(err?.code||'error'))}return}
+ renderFormEdit(fDid);
+}
+
+/* ---------- cycles ---------- */
+function cycStats(cid){const rs=rvList().filter(r=>r.cycleId===cid);return{n:rs.length,done:rs.filter(r=>r.status==='closed').length,late:rs.filter(r=>r.status!=='closed'&&daysTo(r.due)<0).length,emps:new Set(rs.map(r=>r.empId)).size}}
+function renderCycles(){
+ const cs=[...cycles.values()].sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
+ $('app').innerHTML=`<div class="bar"><div><h1>รอบประเมิน</h1><p class="sub" style="margin:0">เปิดรอบประเมินจากแบบฟอร์ม เลือกพนักงานที่ถูกประเมิน ระบบจะส่งงานให้ผู้ประเมินแต่ละคน</p></div><div class="tools"><button class="btn" id="newCycle" type="button">+ เปิดรอบประเมิน</button></div></div>
+ ${cs.length?`<div class="scroll"><table class="stack"><thead><tr><th>รอบประเมิน</th><th>แบบฟอร์ม</th><th>กำหนดส่ง</th><th>ความคืบหน้า</th><th>สถานะ</th></tr></thead><tbody>${cs.map(c=>{const s=cycStats(c.id);return `<tr class="go" data-cy="${esc(c.id)}"><td><a href="#cy-${esc(c.id)}"><b>${esc(c.name)}</b></a><div class="sub">${th(c.start)} – ${th(c.end)}</div></td><td>${esc(c.form?.name)}<div class="sub">${esc(CAT[c.form?.cat]||'')}</div></td><td>${th(c.due)}</td><td><div class="prog" style="margin:0 0 4px"><i style="width:${s.n?s.done/s.n*100:0}%"></i></div><span class="sub">${s.done}/${s.n} แบบ · ${s.emps} คน${s.late?` · <span style="color:var(--bad)">เลยกำหนด ${s.late}</span>`:''}</span></td><td><span class="chip ${c.status==='open'?'act':'done'}">${c.status==='open'?'เปิดอยู่':'ปิดแล้ว'}</span></td></tr>`}).join('')}</tbody></table></div>`
+ :`<div class="empty">ยังไม่มีรอบประเมิน${forms.size?'':'<br>เริ่มจากสร้างแบบฟอร์มก่อน หรือเลือกแม่แบบสำเร็จรูป<br><br><a class="btn ghost" href="#forms">ไปที่แบบฟอร์ม</a>'}</div>`}`;
+}
+const ACTIVE=e=>e.status!=='failed';
+function openCycle(){
+ if(!forms.size){toast('สร้างแบบฟอร์มก่อน');location.hash='forms';return}
+ const depts=[...new Set([...emps.values()].map(e=>e.dept).filter(Boolean))].sort();const t=today();
+ const f=$('empForm');f.dataset.kind='cycle';f.dataset.id='';
+ f.innerHTML=`<h2>เปิดรอบประเมิน</h2>
+ <div class="grid2"><div style="grid-column:1/-1"><label for="c_form">แบบฟอร์ม</label><select id="c_form" required>${[...forms.values()].map(x=>`<option value="${esc(x.id)}">${esc(x.name)} (${esc(CAT[x.cat]||'')})</option>`).join('')}</select></div>
+ <div style="grid-column:1/-1"><label for="c_name">ชื่อรอบ</label><input id="c_name" required placeholder="เช่น ประเมินผลงานประจำปี 2569"></div>
+ <div><label for="c_start">ช่วงผลงานตั้งแต่</label><input id="c_start" type="date" value="${t.slice(0,4)}-01-01"></div><div><label for="c_end">ถึง</label><input id="c_end" type="date" value="${t.slice(0,4)}-12-31"></div>
+ <div><label for="c_due">กำหนดส่งแบบประเมิน</label><input id="c_due" type="date" required value="${addDays(t,14)}"></div>
+ <div><label for="c_grp">พนักงานที่ถูกประเมิน</label><select id="c_grp"><option value="reg">พนักงานประจำ (ผ่านทดลองงานแล้ว)</option><option value="all">ทุกคนยกเว้นไม่ผ่านทดลองงาน</option><option value="prob">เฉพาะพนักงานทดลองงาน</option><option value="none">ยังไม่เลือก (เพิ่มรายคนภายหลัง)</option></select></div>
+ <div style="grid-column:1/-1"><label>แผนก/ฝ่าย</label><div class="cks">${depts.map(d=>`<label class="ckl"><input type="checkbox" class="chk" name="c_dept" value="${esc(d)}" checked> <span>${esc(d)}</span></label>`).join('')||'<span class="sub">ยังไม่มีพนักงานในทะเบียน</span>'}</div></div></div>
+ <p class="note" id="c_cnt"></p>
+ <div class="acts"><button class="btn" type="submit">เปิดรอบและส่งงานให้ผู้ประเมิน</button><button class="btn ghost" type="button" id="m_cancel">ยกเลิก</button></div>`;
+ $('dlg').showModal();cycCount();
+}
+function cycPick(){const g=$('c_grp')?.value,ds=[...document.querySelectorAll('[name=c_dept]:checked')].map(x=>x.value);return [...emps.values()].filter(e=>ACTIVE(e)&&(g==='all'||(g==='reg'&&e.status!=='probation')||(g==='prob'&&e.status==='probation'))&&(!e.dept||ds.includes(e.dept))).map(e=>e.id)}
+function cycCount(){const el=$('c_cnt');if(!el)return;const f=forms.get($('c_form').value);const ids=$('c_grp').value==='none'?[]:cycPick();const noSup=ids.filter(i=>!emps.get(i).supervisorId).length,noUser=ids.filter(i=>!emps.get(i).userId).length;
+ el.textContent=`จะประเมินพนักงาน ${ids.length} คน${f?.rel?.sup&&noSup?` · ${noSup} คนยังไม่มีผู้บังคับบัญชา (HR ประเมินแทน)`:''}${f?.rel?.self&&noUser?` · ${noUser} คนยังไม่ผูกบัญชี จึงประเมินตนเองไม่ได้`:''}${f?.rel?.peer||f?.rel?.sub?' · เพื่อนร่วมงาน/ลูกน้อง เลือกได้ในหน้ารอบประเมิน':''}`}
+async function makeReviews(c,eids){const now=new Date().toISOString();let n=0;
+ for(const eid of eids){const e=emps.get(eid);if(!e)continue;const base={cycleId:c.id,empId:eid,due:c.due,status:'pending',scores:{},answers:[],comment:'',log:[{step:'มอบหมายการประเมิน',by:me,at:now}],createdAt:now};
+  if(c.form.rel?.sup&&!reviews.has(`${c.id}_${eid}_sup`)){await db.doc(`reviews/${c.id}_${eid}_sup`).set({...base,rel:'sup',raterId:e.supervisorId||''});n++}
+  if(c.form.rel?.self&&e.userId&&!reviews.has(`${c.id}_${eid}_self`)){await db.doc(`reviews/${c.id}_${eid}_self`).set({...base,rel:'self',raterId:e.userId});n++}}
+ return n}
+async function saveCycle(){
+ const g=i=>$(i)?.value.trim()||'';const f=forms.get(g('c_form'));
+ if(!f||!g('c_name')||!g('c_due'))return toast('เลือกแบบฟอร์ม ตั้งชื่อรอบ และกำหนดส่งให้ครบ');
+ const eids=g('c_grp')==='none'?[]:cycPick();const id='c'+uid();const fsnap=clone(f);delete fsnap.id;
+ const c={name:g('c_name'),formId:f.id,form:fsnap,start:g('c_start'),end:g('c_end'),due:g('c_due'),status:'open',createdAt:new Date().toISOString(),by:me};
+ try{const b=document.querySelector('#empForm [type=submit]');b.disabled=true;b.textContent='กำลังสร้าง…';await db.doc('cycles/'+id).set(c);const n=await makeReviews({id,...c},eids);$('dlg').close();toast(`เปิดรอบแล้ว · ส่งแบบประเมิน ${n} รายการ`);location.hash='cy-'+id}catch(err){toast('เปิดรอบไม่สำเร็จ: '+(err?.code||'error'))}
+}
+function renderCycle(id){
+ const c=cycles.get(id);if(!c||!admin){$('app').innerHTML='<div class="empty">ไม่พบรอบประเมินนี้<br><br><a class="btn ghost" href="#cycles">กลับ</a></div>';return}
+ const f=c.form,rs=rvList().filter(r=>r.cycleId===id);const eids=[...new Set(rs.map(r=>r.empId))];const s=cycStats(id);
+ const supR=rs.filter(r=>r.rel==='sup'&&r.percent!=null&&r.status!=='pending'&&r.status!=='draft'&&r.status!=='returned');
+ const gd=(f.grades||[]).map(g=>({g,n:supR.filter(r=>r.grade===g.g).length}));const mx=Math.max(1,...gd.map(x=>x.n));
+ const avg=supR.length?Math.round(supR.reduce((a,r)=>a+r.percent,0)/supR.length*10)/10:null;
+ const q=(cycQ||'').toLowerCase();const list=eids.map(i=>emps.get(i)).filter(e=>!q||[e.name,e.code,e.dept,e.position].join(' ').toLowerCase().includes(q)).sort((a,b)=>(a.dept||'').localeCompare(b.dept||'','th')||a.name.localeCompare(b.name,'th'));
+ $('app').innerHTML=`<a href="#cycles" class="sub">← รอบประเมินทั้งหมด</a>
+ <div class="bar" style="margin-top:8px"><div><h1>${esc(c.name)}</h1><p class="sub" style="margin:0">${esc(f.name)} · ช่วงผลงาน ${th(c.start)} – ${th(c.end)} · กำหนดส่ง ${th(c.due)}</p></div><div class="tools"><span class="chip ${c.status==='open'?'act':'done'}">${c.status==='open'?'เปิดอยู่':'ปิดแล้ว'}</span></div></div>
+ <div class="kpis"><div><b>${s.emps}</b><span>พนักงานที่ถูกประเมิน</span></div><div><b>${s.done}/${s.n}</b><span>แบบประเมินที่เสร็จ</span></div><div><b>${s.late}</b><span>เลยกำหนด</span></div><div><b>${avg??'-'}</b><span>คะแนนเฉลี่ย (ผู้บังคับบัญชา)</span></div></div>
+ ${f.crit?.length&&supR.length?`<section class="card"><h2>การกระจายเกรด</h2><div class="bars">${gd.map(x=>`<div class="brow"><span>${esc(x.g.g)} · ${esc(x.g.t)} (≥${x.g.min}%)</span><div class="tr"><i style="width:${x.n/mx*100}%"></i></div><b>${x.n}</b></div>`).join('')}</div></section>`:''}
+ <div class="acts" style="margin:8px 0 16px">${c.status==='open'?`<button class="btn ghost" type="button" id="cyAdd">+ เพิ่มพนักงาน</button>`:''}<button class="btn ghost" type="button" id="cyXls">ส่งออก Excel</button>${c.status==='open'?`<button class="btn ghost" type="button" id="cyClose">ปิดรอบประเมิน</button>`:`<button class="btn ghost" type="button" id="cyOpen">เปิดรอบอีกครั้ง</button>`}<button class="btn bad" type="button" id="cyDel" style="margin-inline-start:auto">ลบรอบนี้</button></div>
+ <label for="cyq">ค้นหา</label><input id="cyq" value="${esc(cycQ)}" placeholder="ชื่อ รหัส แผนก" style="max-width:360px;margin-bottom:12px">
+ ${list.length?`<div class="scroll"><table class="stack"><thead><tr><th>พนักงาน</th><th>ผู้ประเมิน</th><th>ผล (ผู้บังคับบัญชา)</th><th></th></tr></thead><tbody>${list.map(e=>{const mine=rs.filter(r=>r.empId===e.id).sort((a,b)=>RELO.indexOf(a.rel)-RELO.indexOf(b.rel));const sp=mine.find(r=>r.rel==='sup');
+  return `<tr><td><a href="#cr-${esc(id)}~${esc(e.id)}"><b>${esc(e.name)}</b></a><div class="sub">${esc(e.dept)} · ${esc(e.position)}</div></td><td><div class="rvl">${mine.map(r=>`<a href="#rv-${esc(r.id)}" class="rvc ${r.status==='closed'?'done':daysTo(r.due)<0?'late':''}">${esc(REL[r.rel])}: ${esc(raterName(r))} · ${esc(ST[r.status]?.[0])}</a>`).join('')}</div></td><td>${sp?.percent!=null&&!['pending','draft','returned'].includes(sp.status)?`<b>${sp.percent}%</b> ${sp.grade?`<span class="grade">${esc(sp.grade)}</span>`:''}`:'-'}</td><td>${c.status==='open'&&(f.rel?.peer||f.rel?.sub)?`<button class="btn ghost sm" type="button" data-addr="${esc(e.id)}">+ ผู้ประเมิน</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">ยังไม่มีพนักงานในรอบนี้</div>'}`;
+}
+let cycQ='';
+function openAddEmp(cid){const c=cycles.get(cid);const inC=new Set(rvList().filter(r=>r.cycleId===cid).map(r=>r.empId));const cand=[...emps.values()].filter(e=>ACTIVE(e)&&!inC.has(e.id)).sort((a,b)=>(a.dept||'').localeCompare(b.dept||'','th')||a.name.localeCompare(b.name,'th'));
+ const f=$('empForm');f.dataset.kind='cyemp';f.dataset.id=cid;
+ f.innerHTML=`<h2>เพิ่มพนักงานเข้ารอบ</h2><p class="sub">${esc(c.name)}</p>${cand.length?`<div class="cklist">${cand.map(e=>`<label class="ckl"><input type="checkbox" class="chk" name="ce" value="${esc(e.id)}"> <span>${esc(e.name)}<small>${esc(e.dept)} · ${esc(e.position)}</small></span></label>`).join('')}</div>`:'<p class="note">พนักงานทุกคนอยู่ในรอบนี้แล้ว</p>'}
+ <div class="acts">${cand.length?'<button class="btn" type="submit">เพิ่มและส่งงานให้ผู้ประเมิน</button>':''}<button class="btn ghost" type="button" id="m_cancel">ปิด</button></div>`;$('dlg').showModal()}
+async function saveAddEmp(){const cid=$('empForm').dataset.id,c=cycles.get(cid);const ids=[...document.querySelectorAll('[name=ce]:checked')].map(x=>x.value);if(!ids.length)return toast('เลือกพนักงานอย่างน้อย 1 คน');try{const n=await makeReviews({id:cid,...c},ids);$('dlg').close();toast(`เพิ่มแล้ว · ส่งแบบประเมิน ${n} รายการ`)}catch(err){toast('ไม่สำเร็จ: '+(err?.code||'error'))}}
+function openAddRater(cid,eid){const c=cycles.get(cid),e=emps.get(eid);const rels=['peer','sub'].filter(k=>c.form.rel?.[k]);
+ const f=$('empForm');f.dataset.kind='rater';f.dataset.id=cid+'~'+eid;
+ f.innerHTML=`<h2>เพิ่มผู้ประเมิน</h2><p class="sub">ผู้ถูกประเมิน: ${esc(e.name)} · ${esc(c.name)}</p>
+ <div class="grid2"><div><label for="r_rel">ประเมินในฐานะ</label><select id="r_rel">${rels.map(k=>`<option value="${k}">${REL[k]}</option>`).join('')}</select></div>${pickerHTML('rater','ผู้ประเมิน','')}</div>
+ <p class="note">ผู้ประเมินต้องได้รับแชร์หน้านี้ (สิทธิ์ Contributor ขึ้นไป) จึงจะค้นหาชื่อเจอและเข้ามาประเมินได้</p>
+ <div class="acts"><button class="btn" type="submit">เพิ่มผู้ประเมิน</button><button class="btn ghost" type="button" id="m_cancel">ยกเลิก</button></div>`;$('dlg').showModal()}
+async function saveRater(){const [cid,eid]=$('empForm').dataset.id.split('~');const c=cycles.get(cid);const rel=$('r_rel').value,rid=$('pk_rater').value;if(!rid)return toast('เลือกผู้ประเมิน');
+ const e=emps.get(eid);if(rid===e.userId)return toast('ผู้ถูกประเมินประเมินตนเองได้จากแบบประเมินตนเองแล้ว');
+ const id=`${cid}_${eid}_${rel}_${rid}`.replace(/[^\w\-]/g,'');if(reviews.has(id))return toast('ผู้ประเมินคนนี้มีอยู่แล้ว');
+ const now=new Date().toISOString();
+ try{await db.doc('reviews/'+id).set({cycleId:cid,empId:eid,rel,raterId:rid,due:c.due,status:'pending',scores:{},answers:[],comment:'',log:[{step:'มอบหมายการประเมิน',by:me,at:now}],createdAt:now});$('dlg').close();toast('เพิ่มผู้ประเมินแล้ว')}catch(err){toast('ไม่สำเร็จ: '+(err?.code||'error'))}}
+async function cycSet(id,st){try{await db.doc('cycles/'+id).update({status:st,updatedAt:new Date().toISOString()});toast(st==='open'?'เปิดรอบอีกครั้งแล้ว':'ปิดรอบแล้ว ผู้ประเมินจะแก้ไขไม่ได้อีก')}catch(err){toast('ไม่สำเร็จ: '+(err?.code||'error'))}}
+async function cycDel(id){const b=$('cyDel');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='กดอีกครั้งเพื่อลบรอบและแบบประเมินทั้งหมดในรอบนี้';return}
+ try{for(const r of [...reviews.values()].filter(r=>r.cycleId===id))await db.doc('reviews/'+r.id).delete();await db.doc('cycles/'+id).delete();toast('ลบรอบประเมินแล้ว');location.hash='cycles'}catch(err){toast('ลบไม่สำเร็จ: '+(err?.code||'error'))}}
+function cycXls(id){const c=cycles.get(id),f=c.form;const rs=rvList().filter(r=>r.cycleId===id).sort((a,b)=>emps.get(a.empId).name.localeCompare(emps.get(b.empId).name,'th')||RELO.indexOf(a.rel)-RELO.indexOf(b.rel));
+ const head=['รหัสพนักงาน','ชื่อ-นามสกุล','แผนก/ฝ่าย','ตำแหน่ง','ประเมินในฐานะ','ผู้ประเมิน','สถานะ',...f.crit.map((x,i)=>`${i+1}. ${x.t}`),'คะแนนร้อยละ','เกรด',...f.questions,'ความเห็นเพิ่มเติม','วันที่ส่ง'];
+ const rows=rs.map(r=>{const e=emps.get(r.empId);return[e.code,e.name,e.dept,e.position,REL[r.rel],(r.rel==='peer'||r.rel==='sub')&&f.anon?'(ไม่แสดงชื่อ)':(r.raterId?nm(r.raterId):'HR'),ST[r.status]?.[0]||r.status,...f.crit.map((x,i)=>+r.scores?.[i+1]||''),r.percent??'',r.grade||'',...f.questions.map((x,i)=>r.answers?.[i]||''),r.comment||'',r.submittedAt?r.submittedAt.slice(0,10):'']});
+ const sum=[...new Set(rs.map(r=>r.empId))].map(eid=>{const e=emps.get(eid);const mine=rs.filter(r=>r.empId===eid);const av=k=>{const x=mine.filter(r=>r.rel===k&&r.percent!=null&&r.status!=='pending'&&r.status!=='draft');return x.length?Math.round(x.reduce((a,r)=>a+r.percent,0)/x.length*10)/10:''};const sp=mine.find(r=>r.rel==='sup');return[e.code,e.name,e.dept,e.position,...RELO.filter(k=>f.rel?.[k]).map(av),sp?.grade||'',sp?ST[sp.status]?.[0]:'']});
+ return saveXlsx(`${c.name}_${today()}.xlsx`.replace(/[\\/:*?"<>|]/g,''),[['สรุปรายคน',[['รหัสพนักงาน','ชื่อ-นามสกุล','แผนก/ฝ่าย','ตำแหน่ง',...RELO.filter(k=>f.rel?.[k]).map(k=>`เฉลี่ย ${REL[k]} (%)`),'เกรด','สถานะผลหลัก'],...sum],[12,24,18,22,...RELO.filter(k=>f.rel?.[k]).map(()=>14),8,18]],['รายละเอียดแบบประเมิน',[head,...rows],[12,24,18,22,16,20,16,...f.crit.map(()=>10),12,8,...f.questions.map(()=>30),30,12]]])}
+
+/* ---------- per-employee result in a cycle (incl. 360 summary) ---------- */
+function renderCycResult(cid,eid){
+ const c=cycles.get(cid),e=emps.get(eid);if(!c||!e||!seeResult(cid,eid)){$('app').innerHTML='<div class="empty">ไม่พบผลประเมิน หรือคุณไม่มีสิทธิ์เปิด</div>';return}
+ const f=c.form;const isE=e.userId===me&&!admin&&e.supervisorId!==me&&e.approverId!==me;const rs=rvOf(cid,eid);
+ const done=r=>r.status==='closed'||r.status==='approved'||(r.status==='submitted'&&!isE);
+ const groups=RELO.filter(k=>f.rel?.[k]).map(k=>{let x=rs.filter(r=>r.rel===k&&done(r));if(isE&&(k==='peer'||k==='sub')&&c.status!=='closed')x=[];if(isE&&k==='sup')x=x.filter(r=>RV_DONE.includes(r.status));return{k,x}});
+ const avgC=(x,i)=>{const v=x.map(r=>+r.scores?.[i+1]).filter(Boolean);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*100)/100:null};
+ const back=admin?`#cy-${cid}`:isE?'#mine':'#my';
+ $('app').innerHTML=`<a href="${back}" class="sub">← กลับ</a><h1 style="margin-top:8px">${esc(e.name)}</h1><p class="sub">${esc(e.dept)} · ${esc(e.position)} · ${esc(c.name)} (${esc(f.name)})</p>
+ ${f.crit.length?`<section class="card"><h2>สรุปคะแนนรายหัวข้อ (เฉลี่ย เต็ม 5)</h2>${isE&&(f.rel.peer||f.rel.sub)&&c.status!=='closed'?'<p class="note">คะแนนจากเพื่อนร่วมงานและลูกน้องจะแสดงเมื่อ HR ปิดรอบประเมิน</p>':''}
+ <div class="scroll"><table class="stack sum360"><thead><tr><th>หัวข้อ</th>${groups.map(g=>`<th>${REL[g.k]}<div class="sub">${g.x.length} คน</div></th>`).join('')}</tr></thead><tbody>
+ ${f.crit.map((x,i)=>`<tr><td>${i+1}. ${esc(x.t)}<div class="sub">${esc(x.s||'')}</div></td>${groups.map(g=>{const v=avgC(g.x,i);return `<td>${v==null?'-':`<span class="dot5"><i style="width:${v/5*100}%"></i></span> <b>${v}</b>`}</td>`}).join('')}</tr>`).join('')}
+ <tr class="tot"><td><b>คะแนนร้อยละ</b></td>${groups.map(g=>{const v=g.x.filter(r=>r.percent!=null);return `<td><b>${v.length?Math.round(v.reduce((a,r)=>a+r.percent,0)/v.length*10)/10+'%':'-'}</b></td>`}).join('')}</tr></tbody></table></div></section>`:''}
+ ${f.questions.length?`<section class="card"><h2>ความคิดเห็น</h2>${f.questions.map((q,i)=>`<h3 style="margin:16px 0 6px">${esc(q)}</h3>${groups.flatMap(g=>g.x.filter(r=>r.answers?.[i]).map(r=>`<p class="qa"><span class="chip">${esc(REL[g.k])}</span> ${esc(r.answers[i])}</p>`)).join('')||'<p class="sub">ยังไม่มีคำตอบ</p>'}`).join('')}</section>`:''}
+ <section class="card"><h2>แบบประเมินในรอบนี้</h2>${rs.filter(seeRv).length?rvTable(rs.filter(seeRv)):'<p class="sub">ยังไม่มีแบบประเมินที่คุณเปิดดูได้</p>'}</section>`;
+}
+
+/* ---------- review form ---------- */
+let rdraft=null,rdraftId=null;
+function renderRv(id){
+ const r=reviews.get(id),e=r&&emps.get(r.empId),c=r&&cycles.get(r.cycleId);
+ if(!r||!e||!c||!seeRv(r)){$('app').innerHTML='<div class="empty">ไม่พบแบบประเมินนี้ หรือคุณไม่มีสิทธิ์เปิด<br><br><a class="btn ghost" href="#my">กลับ</a></div>';return}
+ const f=c.form;if(!rdraft||rdraftId!==id||!dirty){rdraftId=id;rdraft={scores:{...(r.scores||{})},answers:[...(r.answers||[])],comment:r.comment||''}}
+ const ed=canEditRv(r),dis=ed?'':'disabled';const p=fpct(f,rdraft.scores);const g=p.all&&f.crit.length?gradeOf(f,p.v):null;
+ const selfR=r.rel==='sup'?rvOf(c.id,e.id).find(x=>x.rel==='self'&&x.status==='closed'):null;
+ const acts=[];
+ if(ed)acts.push(`<button class="btn ghost" data-ract="save" type="button">บันทึกร่าง</button>`,`<button class="btn" data-ract="submit" type="button">${r.rel==='sup'&&f.approve?'ส่งให้ผู้อนุมัติ':'ส่งแบบประเมิน'}</button>`);
+ if(canApproveRv(r))acts.push(`<button class="btn" data-ract="approve" type="button">อนุมัติผลการประเมิน</button>`,`<button class="btn bad" data-ract="return" type="button">ส่งกลับให้แก้ไข</button>`);
+ if(canAckRv(r))acts.push(`<button class="btn" data-ract="ack" type="button">รับทราบผลการประเมิน</button>`);
+ if(r.status==='approved'&&admin&&e.userId!==me)acts.push(`<button class="btn ghost" data-ract="ackhr" type="button">บันทึกว่าพนักงานรับทราบแล้ว</button>`);
+ const needNote=acts.some(a=>/"(return|approve)"/.test(a));
+ let sec=null;
+ const rowsHTML=f.crit.map((x,i)=>{const v=+rdraft.scores[i+1]||0;const head=x.s&&x.s!==sec?`<tr class="sec"><td colspan="8">${esc(x.s)}</td></tr>`:'';sec=x.s;
+  return head+`<tr><td><b>${i+1}. ${esc(x.t)}</b> <span class="wt">น้ำหนัก ${x.w}</span>${x.d?`<small>พิจารณาจาก: ${esc(x.d)}</small>`:''}${selfR?`<small class="self">พนักงานประเมินตนเอง: ${+selfR.scores?.[i+1]||'-'}</small>`:''}</td><td class="w">${x.w}</td>${[5,4,3,2,1].map(n=>`<td class="r"><label class="rb"><input type="radio" name="s${i+1}" value="${n}" aria-label="ข้อ ${i+1} ระดับ ${n} ${SCALE[n]}" ${v===n?'checked':''} ${dis}><span>${n}<small>${SCALE[n].replace('ต้องปรับปรุงอย่างมาก','ต้องปรับปรุงมาก')}</small></span></label></td>`).join('')}<td class="pt" id="pt${i+1}">${v?Math.round(x.w*v/5*100)/100:'-'}</td></tr>`}).join('');
+ const verdict=()=>!f.crit.length?'':!p.all?`ให้คะแนนแล้ว ${Object.values(rdraft.scores).filter(Boolean).length} จาก ${f.crit.length} ข้อ`:`${g?`เกรด ${g.g} · ${g.t}`:''}${f.pass!==''&&f.pass!=null?` · ${p.v>=f.pass?'ผ่าน':'ไม่ผ่าน'}เกณฑ์ ${f.pass}%`:''}`;
+ $('app').innerHTML=`<a href="${admin?'#cy-'+esc(c.id):'#my'}" class="sub">← กลับ</a>
+ <div class="bar" style="align-items:center;margin-top:8px"><div style="flex:1 1 320px"><h1><a href="#cr-${esc(c.id)}~${esc(e.id)}" style="text-decoration:none">${esc(e.name)}</a></h1><div class="sub">${esc(e.code)} · ${esc(e.dept)} · ${esc(e.position)} · ${esc(c.name)} · ช่วงผลงาน ${th(c.start)} – ${th(c.end)}</div></div><div style="flex:0 0 auto">${chip(r.status)} ${dueChip(r)}</div></div>
+ <p class="sub"><span class="chip">${esc(REL[r.rel])}</span> ${esc(f.desc||'')}</p>
+ ${f.crit.length?`<div class="mbar">คะแนน <b id="mPct">${p.v}</b>% <span id="mVer">${esc(g?'เกรด '+g.g:'')}</span><button type="button" id="toActs">${acts.length?'ดำเนินการ':'ดูผล'}</button></div>`:''}
+ <div class="ev"><div>
+ ${f.crit.length?`<section class="card ${ed?'':'ro'}"><h2>${r.rel==='self'?'ประเมินตนเอง':'หัวข้อการประเมิน'}</h2><p class="sub">5 = ดีมาก, 4 = ดี, 3 = พอใช้, 2 = ปรับปรุง, 1 = ต้องปรับปรุงอย่างมาก · คะแนนแต่ละข้อ = น้ำหนัก × ระดับ ÷ 5</p>
+ <div class="scroll"><table class="crit"><thead><tr><th>หัวข้อ</th><th class="w">น้ำหนัก</th>${[5,4,3,2,1].map(n=>`<th class="r" title="${SCALE[n]}">${n}</th>`).join('')}<th class="pt">ได้</th></tr></thead><tbody>${rowsHTML}
+ <tr class="tot"><td><b>รวม</b></td><td class="w">100</td><td colspan="5"></td><td class="pt" id="ptAll">${p.v}</td></tr></tbody></table></div></section>`:''}
+ ${f.questions.length?`<section class="card ${ed?'':'ro'}"><h2>คำถาม</h2>${f.questions.map((q,i)=>`<div style="margin-bottom:12px"><label for="q_${i}">${i+1}. ${esc(q)}</label><textarea id="q_${i}" ${dis}>${esc(rdraft.answers[i]||'')}</textarea>${selfR?.answers?.[i]?`<small class="self">พนักงานตอบ: ${esc(selfR.answers[i])}</small>`:''}</div>`).join('')}</section>`:''}
+ <section class="card ${ed?'':'ro'}"><h2>ความเห็นเพิ่มเติม</h2><textarea id="rc" aria-label="ความเห็นเพิ่มเติม" ${dis}>${esc(rdraft.comment)}</textarea></section>
+ </div>
+ <aside class="side">${f.crit.length?`<div class="score"><div>คะแนนร้อยละ</div><div class="big" id="bigPct">${p.v}</div><div class="meter"><i id="mtr" style="width:${Math.min(100,p.v)}%"></i></div><div id="verdict">${esc(verdict())}</div></div>`:''}
+ <div class="card" id="actCard"><h3>รายละเอียด</h3><p class="sub" style="margin:8px 0 0">แบบฟอร์ม: ${esc(f.name)}<br>ผู้ประเมิน: ${esc(raterName(r))} (${esc(REL[r.rel])})<br>${r.rel==='sup'&&f.approve?`ผู้อนุมัติ: ${esc(nm(e.approverId)||'HR')}<br>`:''}ส่งภายใน: ${thL(r.due)}</p>
+ ${acts.length?`${needNote?`<div style="margin-top:12px"><label for="actNote">หมายเหตุถึงผู้เกี่ยวข้อง</label><textarea id="actNote" placeholder="ไม่บังคับ"></textarea></div>`:''}<div class="acts">${acts.join('')}</div>`:`<p class="note">${r.status==='closed'?'แบบประเมินนี้เสร็จสิ้นแล้ว':c.status!=='open'?'รอบประเมินปิดแล้ว':'ขั้นตอนนี้รอผู้อื่นดำเนินการ'}</p>`}</div>
+ ${dl?`<button class="btn ghost" data-pdf="1" type="button" style="width:100%;margin-bottom:16px">ดาวน์โหลดแบบประเมิน (PDF)</button>`:''}
+ <div class="card"><h3>ประวัติการดำเนินการ</h3>${(r.log||[]).length?`<ul class="log">${r.log.map(l=>`<li><b>${esc(l.step)}</b><div class="sub">${esc(anonFor(r)&&l.by===r.raterId?'ผู้ประเมิน':nm(l.by))} · ${ts(l.at)}</div>${l.note?`<div>${esc(l.note)}</div>`:''}</li>`).join('')}</ul>`:'<p class="sub">ยังไม่มีการดำเนินการ</p>'}</div>
+ </aside></div>`;
+}
+function rvLive(){const r=reviews.get(rdraftId);if(!r)return;const f=formOfRv(r);const p=fpct(f,rdraft.scores);const g=p.all?gradeOf(f,p.v):null;
+ if($('bigPct'))$('bigPct').textContent=p.v;if($('mtr'))$('mtr').style.width=Math.min(100,p.v)+'%';if($('ptAll'))$('ptAll').textContent=p.v;if($('mPct')){$('mPct').textContent=p.v;$('mVer').textContent=g?'เกรด '+g.g:''}
+ f.crit.forEach((x,i)=>{const v=+rdraft.scores[i+1];const el=$('pt'+(i+1));if(el)el.textContent=v?Math.round(x.w*v/5*100)/100:'-'});
+ if($('verdict'))$('verdict').textContent=!p.all?`ให้คะแนนแล้ว ${Object.values(rdraft.scores).filter(Boolean).length} จาก ${f.crit.length} ข้อ`:`${g?`เกรด ${g.g} · ${g.t}`:''}${f.pass!==''&&f.pass!=null?` · ${p.v>=f.pass?'ผ่าน':'ไม่ผ่าน'}เกณฑ์ ${f.pass}%`:''}`}
+async function rvAct(act,id){
+ const r=reviews.get(id),e=emps.get(r.empId),f=formOfRv(r);const now=new Date().toISOString();const note=$('actNote')?.value.trim()||'';const log=[...(r.log||[])];let up={},msg='';
+ const base={scores:rdraft.scores,answers:f.questions.map((q,i)=>rdraft.answers[i]||''),comment:rdraft.comment,updatedAt:now};
+ if(act==='save'){up={...base,status:r.status==='pending'?'draft':r.status};log.push({step:'บันทึกร่าง',by:me,at:now});msg='บันทึกร่างแล้ว'}
+ else if(act==='submit'){const p=fpct(f,rdraft.scores);if(f.crit.length&&!p.all)return toast(`ให้คะแนนให้ครบทั้ง ${f.crit.length} ข้อก่อนส่ง`);
+  const g=f.crit.length?gradeOf(f,p.v):null;const nx=r.rel!=='sup'?'closed':f.approve?'submitted':f.ack?'approved':'closed';
+  up={...base,status:nx,percent:f.crit.length?p.v:null,grade:g?.g||'',submittedAt:now};log.push({step:`ส่งผลประเมิน${f.crit.length?` ${p.v}%${g?' · เกรด '+g.g:''}`:''}`,by:me,at:now});msg=nx==='submitted'?'ส่งให้ผู้อนุมัติแล้ว':'ส่งแบบประเมินแล้ว'}
+ else if(act==='approve'){up={status:f.ack?'approved':'closed',updatedAt:now};log.push({step:'อนุมัติผลการประเมิน',by:me,at:now,note});msg='อนุมัติแล้ว'}
+ else if(act==='return'){if(!note){toast('ระบุหมายเหตุว่าต้องแก้ไขอะไร');$('actNote')?.focus();return}up={status:'returned',updatedAt:now};log.push({step:'ส่งกลับให้แก้ไข',by:me,at:now,note});msg='ส่งกลับให้ผู้ประเมินแล้ว'}
+ else if(act==='ack'){up={status:'closed',updatedAt:now};log.push({step:'พนักงานรับทราบผลการประเมิน',by:me,at:now});msg='รับทราบแล้ว'}
+ else if(act==='ackhr'){up={status:'closed',updatedAt:now};log.push({step:'HR บันทึกว่าพนักงานรับทราบ (ลงนามในเอกสาร)',by:me,at:now});msg='บันทึกแล้ว'}
+ up.log=log;
+ try{await db.doc('reviews/'+id).update(up);dirty=false;rdraft=null;toast(msg);render()}catch(err){toast('ไม่สำเร็จ: '+(err?.code==='invalid_argument'?'คุณไม่มีสิทธิ์บันทึก':err?.code||'error'))}
+}
+function rvPaperHTML(r){const c=cycles.get(r.cycleId),f=c.form,e=emps.get(r.empId);const p=fpct(f,r.scores);const g=r.grade||'';const L=v=>`<span class="ln">${esc(v)||'&nbsp;'}</span>`;
+ const sub=signOf(r,/^ส่งผลประเมิน/),app=signOf(r,/^อนุมัติ/),ack=signOf(r,/รับทราบ/);
+ const sig=(s,role,fb)=>`<div>ลงชื่อ ${L(s?s.n:'')} ${role}<br>( ${L(s?s.n:fb||'')} )<br><small>${s?'ยืนยันในระบบ '+esc(s.t):'&nbsp;'}</small></div>`;
+ let sec=null;const anon=(r.rel==='peer'||r.rel==='sub')&&f.anon;
+ return `<div class="pg auto"><div class="frame"><h4>${esc(f.name)}</h4><div style="text-align:center;margin:-6px 0 8px">${esc(c.name)} · ช่วงผลงาน ${thL(c.start)} – ${thL(c.end)}</div>
+ <div class="hd"><b>ชื่อ-นามสกุล</b><span>${esc(e.name)}</span><b>รหัสพนักงาน</b><span>${esc(e.code)}</span><b>แผนก/ฝ่าย</b><span>${esc(e.dept)}</span><b>ตำแหน่ง</b><span>${esc(e.position)}</span><b>ผู้ประเมิน</b><span>${esc(anon?'ไม่แสดงชื่อ':(r.raterId?nm(r.raterId):'HR'))} (${esc(REL[r.rel])})</span><b>วันที่ส่ง</b><span>${r.submittedAt?thL(r.submittedAt.slice(0,10)):'-'}</span></div>
+ ${f.crit.length?`<div style="border-top:1px solid #000;padding:6px 0">คำอธิบาย 5 = ดีมาก, 4 = ดี, 3 = พอใช้, 2 = ปรับปรุง, 1 = ต้องปรับปรุงอย่างมาก</div>
+ <table><thead><tr><th>หัวข้อการประเมิน</th><th>น้ำหนัก</th>${[5,4,3,2,1].map(n=>`<th style="width:30px">${n}</th>`).join('')}<th style="width:48px">ได้</th></tr></thead><tbody>
+ ${f.crit.map((x,i)=>{const v=+r.scores?.[i+1]||0;const h=x.s&&x.s!==sec?`<tr><td colspan="8" style="background:#eee"><b>${esc(x.s)}</b></td></tr>`:'';sec=x.s;return h+`<tr><td><b>${i+1}. ${esc(x.t)}</b>${x.d?`<br><span class="sm">${esc(x.d)}</span>`:''}</td><td class="c">${x.w}</td>${[5,4,3,2,1].map(n=>`<td class="c">${v===n?'<span class="bx on" style="border:0;margin:0"></span>':''}</td>`).join('')}<td class="c">${v?Math.round(x.w*v/5*100)/100:''}</td></tr>`}).join('')}
+ <tr><td style="text-align:right"><b>คะแนนร้อยละ</b></td><td colspan="7" class="c"><b>${p.all?p.v+' %':''}${g?' · เกรด '+esc(g):''}</b></td></tr></tbody></table>
+ ${f.grades?.length?`<p class="sm" style="margin:4px 0">เกณฑ์เกรด: ${f.grades.map(x=>`${esc(x.g)} ≥ ${x.min}% (${esc(x.t)})`).join(' · ')}</p>`:''}`:''}
+ ${f.questions.map((q,i)=>`<div style="margin-top:10px"><b>${i+1}. ${esc(q)}</b><div style="border-bottom:1px dotted #000;min-height:22px;white-space:pre-wrap">${esc(r.answers?.[i]||'')}</div></div>`).join('')}
+ <div style="margin-top:10px"><b>ความเห็นเพิ่มเติม</b><div style="border-bottom:1px dotted #000;min-height:22px;white-space:pre-wrap">${esc(r.comment||'')}</div></div>
+ ${anon?'':`<div class="sg" style="margin-top:auto">${sig(sub,REL[r.rel],r.raterId?nm(r.raterId):'')}${r.rel==='sup'&&f.approve?sig(app,'ผู้อนุมัติ',nm(e.approverId)):'<div></div>'}${r.rel==='sup'&&f.ack?sig(ack,'พนักงานรับทราบ',e.name):''}</div>`}
+ <small style="margin-top:14px">พิมพ์จากระบบประเมิน ${esc(ts(new Date().toISOString()))} · สถานะ: ${esc(ST[r.status]?.[0]||'')}</small></div></div>`}
+async function pdfFrom(html,name){
+ await Promise.all([loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')]);
+ const box=$('paper');box.innerHTML=html;await document.fonts.ready;const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});const pages=[...box.querySelectorAll('.pg')];
+ let first=true;for(const pg of pages){const cv=await html2canvas(pg,{scale:2,backgroundColor:'#ffffff',logging:false});const ph=Math.round(cv.width*297/210);
+  for(let y=0;y<cv.height-4;y+=ph){const part=document.createElement('canvas');part.width=cv.width;part.height=Math.min(ph,cv.height-y);const cx=part.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,part.width,part.height);cx.drawImage(cv,0,-y);if(!first)pdf.addPage();first=false;pdf.addImage(part.toDataURL('image/jpeg',0.92),'JPEG',0,0,210,part.height/cv.width*210)}}
+ box.innerHTML='';await dl.save({filename:name.replace(/[\\/:*?"<>|]/g,''),data:pdf.output('blob')});toast('บันทึก PDF แล้ว')}
+async function makeRvPdf(id){const r=reviews.get(id),e=r&&emps.get(r.empId),c=r&&cycles.get(r.cycleId);if(!r||!e||!c||!dl)return;
+ try{await pdfFrom(rvPaperHTML(r),`${c.name}_${REL[r.rel]}_${e.name}.pdf`)}catch(err){$('paper').innerHTML='';if(err?.code==='declined')return;toast('สร้าง PDF ไม่สำเร็จ'+(err?.code?': '+err.code:''))}}
+
+/* ---------- notifications for reviews ---------- */
+function rvNotifs(){const out=[];
+ for(const r of rvList()){const e=emps.get(r.empId),c=cycles.get(r.cycleId);const n=e.name,cn=c.name;
+  for(const l of r.log||[]){if(!l.at||l.by===me)continue;let t='';
+   if(/^มอบหมาย/.test(l.step)&&r.raterId===me)t=r.rel==='self'?`มีแบบประเมินตนเองใหม่: ${cn}`:`คุณได้รับมอบหมายให้ประเมิน ${n} (${cn})`;
+   else if(/^ส่งผลประเมิน/.test(l.step)&&r.rel==='sup'&&canApproveRv(r))t=`${nm(l.by)} ส่งผลประเมิน ${n} (${cn}) รอคุณอนุมัติ`;
+   else if(/^อนุมัติ/.test(l.step)&&e.userId===me&&r.rel==='sup')t=`ผลประเมิน ${cn} ของคุณได้รับการอนุมัติแล้ว${r.status==='approved'?' กรุณากดรับทราบ':''}`;
+   else if(/^อนุมัติ/.test(l.step)&&r.raterId===me)t=`ผลประเมิน ${n} (${cn}) ได้รับการอนุมัติ`;
+   else if(/^ส่งกลับ/.test(l.step)&&r.raterId===me)t=`ผลประเมิน ${n} (${cn}) ถูกส่งกลับให้แก้ไข${l.note?': '+l.note:''}`;
+   else if(/รับทราบ/.test(l.step)&&(r.raterId===me||admin))t=`${n} รับทราบผลประเมิน ${cn} แล้ว`;
+   if(t)out.push({t,at:l.at,href:'#rv-'+r.id})}}
+ return out}
+
+function profRv(eid){const e=emps.get(eid);const cs=[...new Set(rvList().filter(r=>r.empId===eid).map(r=>r.cycleId))].map(i=>cycles.get(i)).sort((a,b)=>(b.due||'').localeCompare(a.due||''));if(!cs.length)return '';
+ const lead=admin||e.supervisorId===me||e.approverId===me;
+ return `<section class="card"><h2>การประเมินผลงาน</h2><div class="rcards">${cs.map(c=>{const sp=rvOf(c.id,eid).find(r=>r.rel==='sup');const vis=sp&&sp.percent!=null&&(lead?!['pending','draft','returned'].includes(sp.status):RV_DONE.includes(sp.status));
+  return `<a class="rcard" href="#cr-${esc(c.id)}~${esc(eid)}"><b>${esc(c.name)}</b><span class="sub">${esc(c.form?.name)} · ${th(c.due)}</span><div>${sp?chip(sp.status):''}</div><div class="rs">${vis?`${sp.percent}% ${sp.grade?`<span class="grade">${esc(sp.grade)}</span>`:''}`:'<small>-</small>'}</div></a>`}).join('')}</div></section>`}
+
+
+/* ---------- login gate ---------- */
+let gateOn=true,gateOk=false,contact={};
+const gateInert=v=>document.querySelectorAll('header.top,#nav,#app').forEach(e=>e.inert=v);gateInert(true);
+function gateSet(kind,msg,opts={}){
+ if(!gateOn)return;const go=$('gGo'),m=$('gMsg');
+ if(kind==='loading'){go.disabled=true;go.innerHTML='<span class="spin" aria-hidden="true"></span>กำลังตรวจสอบ…';m.className='g-msg';m.textContent=msg||'';return}
+ if(kind==='err'){gateOk=false;go.disabled=!opts.retry;go.textContent=opts.retry?'ลองใหม่อีกครั้ง':'เข้าสู่ระบบ';go.dataset.retry=opts.retry?'1':'';m.className='g-msg err';m.textContent=msg;
+  if(opts.acct){$('gAcct').innerHTML=`<span class="muted">${esc(opts.acct)}</span>`;$('gRole').innerHTML='<span class="muted">—</span>'}return}
+}
+function roleText(){if(admin)return 'HR / ผู้ดูแลระบบ';return [isApproverAny()&&'ผู้อนุมัติ',isSupAny()&&'ผู้ประเมิน',myEmps().length&&'พนักงาน'].filter(Boolean).join(' · ')||'ผู้ใช้งานทั่วไป'}
+function gateUpdate(){
+ if(!gateOn||!db)return;
+ const nmMe=names[me]||'ผู้ใช้';$('gAcct').innerHTML=`<b>${esc(nmMe)}</b>`;
+ if(canWrite===false){gateSet('err','บัญชีนี้ได้รับสิทธิ์ดูอย่างเดียว จึงเปิดข้อมูลการประเมินไม่ได้ กรุณาติดต่อ HR เพื่อขอสิทธิ์ใช้งาน');$('gRole').innerHTML='<span class="muted">ดูอย่างเดียว</span>';return}
+ if(!loaded.e||!loaded.v){gateSet('loading','');$('gRole').innerHTML='<span class="spin" aria-hidden="true"></span><span class="muted">กำลังโหลดข้อมูลสิทธิ์…</span>';return}
+ const n=evList().filter(needsMe).length+rvList().filter(rvNeedsMe).length;
+ $('gRole').innerHTML=`<b>${esc(roleText())}</b>`;
+ const m=$('gMsg');m.className='g-msg ok';m.textContent=n?`มีงานรอคุณดำเนินการ ${n} รายการ`:'ยืนยันบัญชีเรียบร้อย';
+ const go=$('gGo');if(!gateOk){gateOk=true;go.disabled=false;go.dataset.retry='';go.textContent='เข้าสู่ระบบ'}
+}
+function gateEnter(){
+ const go=$('gGo');if(go.dataset.retry){location.reload();return}if(!gateOk)return;
+ go.disabled=true;go.innerHTML='<span class="spin" aria-hidden="true"></span>กำลังเข้าสู่ระบบ…';
+ setTimeout(()=>{gateOn=false;gateInert(false);$('gate').hidden=true;document.body.classList.remove('gated');render();const h=$('app').querySelector('h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}scrollTo(0,0)},250);
+}
+function openHelp(){const f=$('empForm');f.dataset.kind='help';f.dataset.id='';
+ f.innerHTML=`<h2>เข้าใช้งานไม่ได้?</h2>
+ <p>ระบบประเมินพนักงานไม่มีรหัสผ่านแยก ระบบยืนยันตัวตนจากบัญชี Claude ที่คุณใช้เปิดหน้านี้อยู่ จึงไม่ต้องตั้งหรือจำรหัสผ่านใหม่</p>
+ <ul style="padding-inline-start:20px;line-height:1.8">
+ <li><b>ลืมรหัสผ่าน หรือเข้าบัญชี Claude ไม่ได้</b> — ใช้ขั้นตอนเข้าสู่ระบบของ claude.ai หรือติดต่อผู้ดูแลบัญชี Claude ขององค์กร</li>
+ <li><b>เปิดหน้านี้ได้ แต่ไม่เห็นข้อมูลหรือไม่เห็นงานของตัวเอง</b> — ติดต่อ HR เพื่อขอสิทธิ์ใช้งาน และผูกบัญชีของคุณกับข้อมูลพนักงาน</li>
+ <li><b>หน้าค้างที่ "กำลังตรวจสอบ…"</b> — ตรวจสอบอินเทอร์เน็ต แล้วโหลดหน้าใหม่</li></ul>
+ <div class="acts"><button class="btn" type="button" id="helpHr">ติดต่อ HR</button><button class="btn ghost" type="button" id="m_cancel">ปิด</button></div>`;
+ $('dlg').showModal()}
+function openContact(){const c=contact||{};const f=$('empForm');f.dataset.kind='contact';f.dataset.id='';
+ const rows=[['phone','โทรศัพท์',v=>`<a href="tel:${esc((String(v).match(/[+\d][\d\s\-()]*/)?.[0]||'').replace(/[^\d+]/g,''))}">${esc(v)}</a>`],['email','อีเมล',v=>`<a href="mailto:${esc(v)}">${esc(v)}</a>`],['line','LINE',esc],['hours','เวลาทำการ',esc],['place','สถานที่',esc]];
+ const has=rows.some(([k])=>c[k]);const inp=(k,t,ty)=>`<div><label for="k_${k}">${t}</label><input id="k_${k}" ${ty?`type="${ty}"`:''} value="${esc(c[k]||'')}"></div>`;
+ f.innerHTML=`<h2>ติดต่อฝ่ายบุคคล (HR)</h2>${c.name?`<p class="sub">${esc(c.name)}</p>`:''}
+ ${has?`<dl class="cdl">${rows.filter(([k])=>c[k]).map(([k,t,fm])=>`<dt>${t}</dt><dd>${fm(c[k])}</dd>`).join('')}</dl>`:`<p class="note">${db?'HR ยังไม่ได้ใส่ช่องทางติดต่อในระบบ':'ยังโหลดข้อมูลติดต่อไม่ได้ เพราะยังไม่ได้เชื่อมต่อระบบ'}</p>`}
+ ${c.note?`<p style="white-space:pre-wrap">${esc(c.note)}</p>`:''}
+ ${admin?`<details ${has?'':'open'} style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">แก้ไขข้อมูลติดต่อ (เฉพาะ HR)</summary><div class="grid2" style="margin-top:10px">${inp('name','ชื่อผู้ติดต่อ / หน่วยงาน')}${inp('phone','โทรศัพท์','tel')}${inp('email','อีเมล','email')}${inp('line','LINE ID')}${inp('hours','เวลาทำการ')}${inp('place','สถานที่')}</div><div style="margin-top:10px"><label for="k_note">หมายเหตุ</label><textarea id="k_note">${esc(c.note||'')}</textarea></div><div class="acts"><button class="btn" type="submit">บันทึกข้อมูลติดต่อ</button></div></details>`:''}
+ <div class="acts"><button class="btn ghost" type="button" id="m_cancel">ปิด</button></div>`;
+ $('dlg').showModal()}
+async function saveContact(){if(!admin)return;const g=k=>$('k_'+k)?.value.trim()||'';const em=g('email');if(em&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return toast('รูปแบบอีเมลไม่ถูกต้อง');
+ try{await db.doc('config/contact').set({name:g('name'),phone:g('phone'),email:em,line:g('line'),hours:g('hours'),place:g('place'),note:g('note'),updatedAt:new Date().toISOString(),by:me});$('dlg').close();toast('บันทึกข้อมูลติดต่อแล้ว')}catch(err){toast('บันทึกไม่สำเร็จ: '+(err?.code||'error'))}}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+ const go=e.target.closest('tr[data-go]');if(go&&!e.target.closest('a,button')){location.hash='ev-'+go.dataset.go;return}
+ const gr=e.target.closest('tr[data-rv]');if(gr&&!e.target.closest('a,button,input')){location.hash='rv-'+gr.dataset.rv;return}
+ const gc=e.target.closest('tr[data-cy]');if(gc&&!e.target.closest('a,button')){location.hash='cy-'+gc.dataset.cy;return}
+ const t=e.target.closest('button');if(!t)return;
+ if(t.id==='gGo')return gateEnter();
+ if(t.id==='gHr'||t.id==='helpHr')return openContact();
+ if(t.id==='gHelp')return openHelp();
+ if(t.id==='bellBtn'){bellOpen=!bellOpen;renderBell();return}
+ if(t.id==='readAll')return markRead();
+ if(t.id==='bulkGo')return bulkApprove();
+ if(t.dataset.cal){const d=+t.dataset.cal;if(!d)cal=null;else{const x=new Date(cal.y,cal.m+d,1);cal={y:x.getFullYear(),m:x.getMonth()}}renderCalendar();return}
+ if(t.dataset.ta){tplAct(t.dataset.ta,+t.dataset.i);return}
+ if(t.dataset.starter){fD=clone(STARTERS[+t.dataset.starter]);fDid='new';if(location.hash==='#form-new')renderFormEdit('new');else location.hash='form-new';return}
+ if(t.dataset.fa){fAct(t.dataset.fa,+t.dataset.i);return}
+ if(t.id==='newCycle')return openCycle();
+ {const r=route();if(r.v==='cy'){if(t.id==='cyAdd')return openAddEmp(r.id);if(t.id==='cyXls'){t.disabled=true;Promise.resolve(cycXls(r.id)).finally(()=>t.disabled=false);return}if(t.id==='cyClose')return cycSet(r.id,'closed');if(t.id==='cyOpen')return cycSet(r.id,'open');if(t.id==='cyDel')return cycDel(r.id);if(t.dataset.addr)return openAddRater(r.id,t.dataset.addr)}}
+ if(t.dataset.ract){const r=route();if(r.v==='rv'){t.disabled=true;rvAct(t.dataset.ract,r.id).finally(()=>{t.disabled=false})}return}
+ if(t.id==='addEmp')return openEmp();
+ if(t.id==='impBtn')return openImport();
+ if(t.id==='deptBtn')return openDept();
+ if(t.id==='tplBtn')return downloadTemplate();
+ if(t.id==='xlsBtn'){t.disabled=true;Promise.resolve(exportExcel()).finally(()=>t.disabled=false);return}
+ if(t.id==='toActs')return $('actCard')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'center'});
+ if(t.dataset.edit)return openEmp(t.dataset.edit);
+ if(t.id==='m_cancel')return $('dlg').close();
+ if(t.id==='m_del')return delEmp($('empForm').dataset.id);
+ if(t.dataset.clear){const k=t.dataset.clear;const box=document.querySelector(`[data-pk="${k}"]`);box.innerHTML=`<input type="hidden" id="pk_${k}" value=""><input id="pq_${k}" placeholder="พิมพ์ชื่อเพื่อค้นหา" autocomplete="off"><ul hidden></ul>`;$('pq_'+k).focus();pickerSearch(k,'');return}
+ if(t.dataset.pick){const k=t.dataset.pick,id=t.dataset.id;const box=document.querySelector(`[data-pk="${k}"]`);box.innerHTML=`<input type="hidden" id="pk_${k}" value="${esc(id)}"><div class="picked"><span>${esc(names[id]||'ผู้ใช้')}</span><button type="button" data-clear="${k}">เปลี่ยน</button></div>`;return}
+ if(t.dataset.pdf){const r=route();if(r.v==='rv'){t.disabled=true;const o=t.textContent;t.textContent='กำลังสร้าง PDF…';makeRvPdf(r.id).finally(()=>{t.disabled=false;t.textContent=o});return}if(r.v==='ev'){t.disabled=true;const o=t.textContent;t.textContent='กำลังสร้าง PDF…';makePdf(r.id).finally(()=>{t.disabled=false;t.textContent=o})}return}
+ if(t.dataset.act){const r=route();if(r.v==='ev'){t.disabled=true;doAct(t.dataset.act,r.id).finally(()=>{t.disabled=false})}}
+});
+let srch=0;
+document.addEventListener('focusin',e=>{const m=e.target.id?.match(/^pq_(\w+)$/);if(m)pickerSearch(m[1],e.target.value)});
+document.addEventListener('input',e=>{
+ const el=e.target;
+ const m=el.id?.match(/^pq_(\w+)$/);if(m){clearTimeout(srch);srch=setTimeout(()=>pickerSearch(m[1],el.value),200);return}
+ if(route().v==='form'&&fD&&/^(f_\w+|f[stdwq]_\d+|g[gtm]_\d+)$/.test(el.id)){readF();if(/^fw_/.test(el.id))fwsum();return}
+ if(el.id==='cyq'){cycQ=el.value;const pos=el.selectionStart;renderCycle(route().id);const f=$('cyq');f.focus();f.setSelectionRange(pos,pos);return}
+ if(el.id==='xq'){filtP.q=el.value;const pos=el.selectionStart;renderPeople();const f=$('xq');f.focus();f.setSelectionRange(pos,pos);return}
+ if(/^(t[cdw]_\d+|tp|tn|r[do]_\d+)$/.test(el.id)&&tplD){readTpl();if(el.id.startsWith('tw_'))wsum();return}
+ if(el.id==='fq'){filt.q=el.value;const pos=el.selectionStart;renderOverview();const f=$('fq');f.focus();f.setSelectionRange(pos,pos);return}
+ if(route().v==='rv'&&rdraft&&el.closest('#app')){dirty=true;if(/^s\d+$/.test(el.name)){rdraft.scores[el.name.slice(1)]=+el.value;rvLive();return}if(/^q_\d+$/.test(el.id)){rdraft.answers[+el.id.slice(2)]=el.value;return}if(el.id==='rc')rdraft.comment=el.value;return}
+ if(route().v!=='ev'||!draft)return;
+ dirty=true;
+ if(/^ss\d+$/.test(el.name)){draft.self[el.name.slice(2)]=+el.value;return}
+ if(el.id==='selfNote'){draft.selfNote=el.value;return}
+ if(/^s\d+$/.test(el.name)){draft.scores[el.name.slice(1)]=+el.value;liveScore();return}
+ if(el.name==='dec'){draft.decision.type=el.value;document.querySelectorAll('.opt').forEach(o=>o.classList.toggle('on',o.querySelector('input[name=dec]').checked));return}
+ if(/^p_/.test(el.id)){payDirty=true;readForm();liveScore();return}
+});
+document.addEventListener('change',e=>{const el=e.target;
+ if(el.dataset?.sel){el.checked?selA.add(el.dataset.sel):selA.delete(el.dataset.sel);renderApprove();return}
+ if(el.id==='caAll'){selA.clear();if(el.checked){evList().filter(x=>x.status==='submitted'&&canApprove(x)).forEach(x=>selA.add(x.id));rvList().filter(canApproveRv).forEach(x=>selA.add(x.id))}renderApprove();return}
+ if(el.dataset?.fk&&fD){readF();return}
+ if(/^c_(form|grp)$/.test(el.id)||el.name==='c_dept'){cycCount();return}
+ if(el.id==='tapply'){tplApply=el.checked;return}if(el.id==='fs'){filt.s=el.value;renderOverview()}if(el.id==='fd'){filt.d=el.value;renderOverview()}
+ if(el.id==='xd'){filtP.d=el.value;renderPeople()}if(el.id==='xs'){filtP.s=el.value;renderPeople()}
+ if(el.id==='ry'){rep.y=el.value;renderReports()}if(el.id==='rd'){rep.d=el.value;renderReports()}
+ if(el.id==='impFile'&&el.files[0])readImport(el.files[0]);
+ if(route().v==='ev'&&draft&&(el.name==='dec'||/^s{1,2}\d+$/.test(el.name)||el.id==='d_ceo'))dirty=true});
+$('empForm').addEventListener('submit',e=>{e.preventDefault();const k=$('empForm').dataset.kind;if(k==='help')return;if(k==='contact')saveContact();else if(k==='dept')saveDept();else if(k==='imp')doImport();else if(k==='cycle')saveCycle();else if(k==='cyemp')saveAddEmp();else if(k==='rater')saveRater();else saveEmp()});
+document.addEventListener('click',e=>{if(bellOpen&&!e.target.closest('#np,#bellBtn')){bellOpen=false;renderBell()}if(!e.target.closest('.picker'))document.querySelectorAll('.picker ul').forEach(u=>u.hidden=true)},true);
+
+/* keep an unsent draft across page reloads */
+window.claude?.hot?.snapshot?.(()=>{if(dirty&&draft&&route().v==='ev'){readForm();return{id:draftId,draft,payDirty}}return{}});
+const hotData=new Promise(r=>window.claude?.hot?.ready?window.claude.hot.ready(r):r(window.claude?.hot?.data??{}));
+
+/* ---------- boot ---------- */
+(async()=>{
+ const H=await hotData;
+ if(!window.claude?.use){gateSet('err','เปิดหน้านี้ผ่าน claude.ai เพื่อยืนยันตัวตนด้วยบัญชีขององค์กร',{acct:'ยังไม่ได้ยืนยันตัวตน'});$('me').textContent='';$('app').innerHTML='<div class="empty">เปิดหน้านี้จาก claude.ai เพื่อใช้งานฐานข้อมูล</div>';return}
+ [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);claude.use('downloads').then(d=>{dl=d;softRender()},()=>{});
+ if(!db){gateSet('err','บัญชีนี้ยังไม่ได้รับสิทธิ์ใช้งานระบบ กรุณาเข้าสู่ระบบ claude.ai ด้วยบัญชีองค์กร และขอสิทธิ์จาก HR',{acct:'ไม่พบสิทธิ์การใช้งาน'});$('me').textContent='';$('app').innerHTML='<div class="empty">ต้องเข้าสู่ระบบและได้รับแชร์หน้านี้ก่อนจึงจะใช้งานได้</div>';return}
+ try{me=await user?.id();admin=!!(await user?.canEdit());canWrite=await user?.can?.('data.write')}catch{}
+ try{const p=await user?.me();if(p){names[me]=p.name||'คุณ';asked.add(me)}$('me').innerHTML=`${esc(p?.name||'')}<br><span id="meRole">${admin?'HR (Editor)':canWrite===false?'ดูอย่างเดียว':''}</span>`}catch{}
+ gateUpdate();
+ if(H?.draft&&H.id){draftId=H.id;draft=H.draft;dirty=true;payDirty=!!H.payDirty}
+ const timer=setTimeout(()=>{if(!loaded.e||!loaded.v)gateSet('err','ยังเชื่อมต่อฐานข้อมูลไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่',{retry:true});if(!loaded.e||!loaded.v)$('app').innerHTML='<div class="empty">ยังเชื่อมต่อฐานข้อมูลไม่ได้ ข้อมูลจะขึ้นเองเมื่อเชื่อมต่อได้</div>'},10000);
+ const fail=e=>{clearTimeout(timer);if(!loaded.e||!loaded.v)gateSet('err','เข้าสู่ระบบไม่สำเร็จ: เชื่อมต่อข้อมูลไม่ได้'+(e?.code==='revoked'?' (สิทธิ์ถูกยกเลิก)':''),{retry:e?.code!=='revoked'});if(e?.code!=='revoked')toast('การเชื่อมต่อข้อมูลขัดข้อง: '+(e?.code||''))};
+ const ids=new Set();
+ db.collection('employees').onSnapshot(s=>{emps.clear();s.docs.forEach(d=>{const v={id:d.id,...d.data()};emps.set(d.id,v);[v.supervisorId,v.approverId,v.userId].forEach(i=>i&&ids.add(i))});needNames([...ids]);if(!s.metadata.fromCache){loaded.e=true;if(loaded.v)clearTimeout(timer)}softRender()},fail);
+ db.doc('config/form').onSnapshot(s=>{TPL=s.exists&&s.data().tpl?.crit?.length?s.data().tpl:DEF_TPL;softRender()},()=>{});
+ if(me){prefsRef=db.doc(`data/users/${me}/prefs`);prefsRef.onSnapshot(s=>{seenAt=s.exists?s.data().seenAt||'':'';renderBell()},()=>{prefsRef=null})}
+ $('bellBtn').hidden=false;
+ db.doc('config/contact').onSnapshot(s=>{contact=s.exists?s.data():{}},()=>{});
+ db.doc('config/depts').onSnapshot(s=>{deptCfg=s.exists?{...(s.data().map||{})}:{};Object.values(deptCfg).forEach(c=>{[c.supervisorId,c.approverId].forEach(i=>i&&ids.add(i))});needNames([...ids]);if(route().v==='people')softRender()},()=>{});
+ db.collection('forms').onSnapshot(s=>{forms.clear();s.docs.forEach(d=>forms.set(d.id,{id:d.id,...d.data()}));softRender()},()=>{});
+ db.collection('cycles').onSnapshot(s=>{cycles.clear();s.docs.forEach(d=>cycles.set(d.id,{id:d.id,...d.data()}));softRender()},()=>{});
+ db.collection('reviews').onSnapshot(s=>{reviews.clear();s.docs.forEach(d=>{const v={id:d.id,...d.data()};reviews.set(d.id,v);[v.raterId,...(v.log||[]).map(l=>l.by)].forEach(i=>i&&ids.add(i))});needNames([...ids]);softRender()},()=>{});
+ db.collection('evals').onSnapshot(s=>{evals.clear();s.docs.forEach(d=>{const v={id:d.id,...d.data()};evals.set(d.id,v);(v.log||[]).forEach(l=>l.by&&ids.add(l.by))});needNames([...ids]);if(!s.metadata.fromCache){loaded.v=true;if(loaded.e)clearTimeout(timer)}softRender()},fail);
+})();
+}
+</script>
+</body>
+</html>

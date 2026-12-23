@@ -1,0 +1,121 @@
+rules_version = '2';
+// PENS Employee Evaluation — Firestore security rules.
+// Identity: verified e-mail (lower-case). Roles: people/{email}.role = user | hr | admin.
+// Owners (always Admin): system/owners.emails — editable only in the Firebase console.
+// Employee / Evaluator / Manager rights come from employees/{id}.userId / supervisorId / approverId.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signed() { return request.auth != null && request.auth.token.email_verified == true; }
+    function me() { return request.auth.token.email.lower(); }
+    function ownersPath() { return /databases/$(database)/documents/system/owners; }
+    function personPath() { return /databases/$(database)/documents/people/$(me()); }
+    function isOwner() { return signed() && exists(ownersPath()) && me() in get(ownersPath()).data.emails; }
+    function person() { return get(personPath()).data; }
+    function listed() { return signed() && exists(personPath()) && person().get('active', true) != false; }
+    function active() { return isOwner() || listed(); }
+    function role() { return person().get('role', 'user'); }
+    function isAdmin() { return isOwner() || (listed() && role() in ['hr', 'admin']); }
+    function isSuper() { return isOwner() || (listed() && role() == 'admin'); }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function keeps(keys) { return !changed().hasAny(keys); }
+    function canRead() { return isAdmin() || (active() && me() in resource.data.access); }
+    function emp(id) { return get(/databases/$(database)/documents/employees/$(id)).data; }
+
+    // ----- system (owners list): console only -----
+    match /system/{d} {
+      allow read: if signed();
+      allow write: if false;
+    }
+
+    // ----- people directory & roles -----
+    match /people/{email} {
+      allow read: if active();
+      allow create, update: if isAdmin()
+        && email == email.lower()
+        && request.resource.data.keys().hasOnly(['name', 'role', 'active', 'updatedAt', 'by'])
+        && request.resource.data.get('role', 'user') in ['user', 'hr', 'admin']
+        && (isSuper() || (
+              email != me()
+              && request.resource.data.get('role', 'user') != 'admin'
+              && (resource == null || resource.data.get('role', 'user') != 'admin')));
+      allow delete: if isSuper() && email != me();
+    }
+
+    // ----- settings, form templates, cycles: everyone signed in reads, HR writes -----
+    match /config/{d} { allow read: if active(); allow write: if isAdmin(); }
+    match /forms/{d}  { allow read: if active(); allow write: if isAdmin(); }
+    match /cycles/{d} { allow read: if active(); allow write: if isAdmin(); }
+
+    // ----- employees: HR writes; others read only records they are linked to -----
+    match /employees/{id} {
+      allow read: if canRead();
+      allow write: if isAdmin();
+    }
+
+    // ----- probation evaluations -----
+    match /evals/{id} {
+      allow read: if canRead();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (active()
+        && keeps(['empId', 'round', 'access', 'tpl', 'due'])
+        && (evSup(emp(resource.data.empId)) || evAppr(emp(resource.data.empId)) || evEmp(emp(resource.data.empId))));
+    }
+    function evSup(e) {
+      return me() == e.get('supervisorId', '')
+        && resource.data.status in ['pending', 'draft', 'returned']
+        && changed().hasOnly(['scores', 'comments', 'att', 'decision', 'updatedAt', 'status', 'percent', 'submittedAt', 'log', 'payBy'])
+        && request.resource.data.status in ['pending', 'draft', 'returned', 'submitted'];
+    }
+    function evAppr(e) {
+      return me() == e.get('approverId', '')
+        && resource.data.status == 'submitted'
+        && changed().hasOnly(['status', 'updatedAt', 'log'])
+        && request.resource.data.status in ['approved', 'returned'];
+    }
+    function evEmp(e) {
+      return me() == e.get('userId', '')
+        && changed().hasOnly(['self', 'updatedAt', 'log', 'status'])
+        && (!changed().hasAny(['status'])
+            || (resource.data.status == 'approved' && request.resource.data.status == 'acknowledged'));
+    }
+
+    // ----- general reviews (annual, 360, promotion, training ...) -----
+    match /reviews/{id} {
+      allow read: if canRead();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (active()
+        && keeps(['cycleId', 'empId', 'rel', 'raterId', 'access', 'due'])
+        && (rvRater() || rvAppr(emp(resource.data.empId)) || rvAck(emp(resource.data.empId))));
+    }
+    function rvRater() {
+      return me() == resource.data.raterId
+        && get(/databases/$(database)/documents/cycles/$(resource.data.cycleId)).data.status == 'open'
+        && resource.data.status in ['pending', 'draft', 'returned']
+        && changed().hasOnly(['scores', 'answers', 'comment', 'updatedAt', 'status', 'percent', 'grade', 'submittedAt', 'log'])
+        && request.resource.data.status in ['pending', 'draft', 'returned', 'submitted', 'approved', 'closed'];
+    }
+    function rvAppr(e) {
+      return resource.data.rel == 'sup' && me() == e.get('approverId', '')
+        && resource.data.status == 'submitted'
+        && changed().hasOnly(['status', 'updatedAt', 'log'])
+        && request.resource.data.status in ['approved', 'closed', 'returned'];
+    }
+    function rvAck(e) {
+      return me() == e.get('userId', '')
+        && resource.data.status == 'approved'
+        && changed().hasOnly(['status', 'updatedAt', 'log'])
+        && request.resource.data.status == 'closed';
+    }
+
+    // ----- salary: only the person who wrote it and HR -----
+    match /pay/{writer}/ev/{evId} {
+      allow read, write: if isAdmin() || (active() && writer == me());
+    }
+
+    // ----- personal preferences (notification read state) -----
+    match /data/users/{email}/{doc} {
+      allow read, write: if active() && email == me();
+    }
+  }
+}
