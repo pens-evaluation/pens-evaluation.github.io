@@ -129,30 +129,37 @@ window.claude = {
 
 /* ---------- login UI inside the existing gate card ---------- */
 const CSS = `
-.g-form{display:grid;gap:14px;margin:6px 0 4px}.g-form label{display:grid;gap:8px;font-weight:600;font-size:15px}
-.g-form input[type=email],.g-form input[type=password],.g-form input[type=text]{font:inherit;font-size:16px;color:#fff;background:rgba(8,20,60,.55);border:1px solid rgba(255,255,255,.28);border-radius:12px;padding:14px 16px;min-height:52px;width:100%}
-.g-form input:focus{outline:3px solid #7cc4ff;outline-offset:1px;border-color:#7cc4ff}
-.g-pw{position:relative}.g-pw input{padding-right:84px}.g-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:#cfe3ff;font:inherit;font-size:14px;padding:10px;cursor:pointer;min-height:44px}
-.g-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px}.g-row label{display:flex;gap:8px;font-weight:500;align-items:center}
-.g-row input[type=checkbox]{width:18px;height:18px}.g-alt{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;font-size:14px;color:#cfe3ff}
-.g-form .g-link{margin:0}.g-out{background:none;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:10px;padding:10px 14px;font:inherit;cursor:pointer;min-height:44px}
-.fb-acts{display:flex;gap:8px;align-items:center;margin-inline-start:auto}.fb-hb{background:none;border:1px solid var(--line,#d0d7e2);border-radius:10px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer;color:inherit;min-height:40px}
-dialog.fbd{border:0;border-radius:16px;padding:0;max-width:min(860px,96vw);width:100%}dialog.fbd::backdrop{background:rgba(0,0,0,.45)}
-.fbd .in{padding:22px;display:grid;gap:14px}.fbd table{width:100%;border-collapse:collapse;font-size:14px}.fbd td,.fbd th{border-bottom:1px solid #e3e8ef;padding:8px;text-align:start}
-.fbd input,.fbd select,.fbd textarea{font:inherit;font-size:16px;padding:10px;border:1px solid #c9d2df;border-radius:10px;width:100%}.fbd .r{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,2fr) minmax(0,1fr) auto;gap:8px;align-items:end}
-.fbd .b{background:#1d4ed8;color:#fff;border:0;border-radius:10px;padding:10px 16px;font:inherit;cursor:pointer;min-height:44px}.fbd .g{background:none;color:inherit;border:1px solid #c9d2df}
-.fbd .sc{max-height:46vh;overflow:auto}.fbd .note{font-size:13px;color:#5b6474}
-@media(max-width:600px){.fbd .r{grid-template-columns:minmax(0,1fr)}.fb-acts{gap:4px}.fb-hb{padding:6px 8px;font-size:13px}}`;
+.g-form{display:grid;gap:16px;margin:4px 0 2px}.g-form label{display:grid;gap:8px;font-weight:700;font-size:15.5px;color:#0F172A}
+.g-form input[type=email],.g-form input[type=password],.g-form input[type=text]{font:inherit;font-size:16px;color:#0F172A;background:#fff no-repeat;border:1px solid #CBD5E1;border-radius:12px;padding:14px 16px 14px 62px;min-height:56px;width:100%;transition:border-color .2s,box-shadow .2s}
+.g-form input{font-weight:400}.g-form input::placeholder{color:#94A3B8}
+.g-form input:hover{border-color:#94A3B8}
+.g-form input:focus{outline:none;border-color:#2563EB;box-shadow:0 0 0 4px rgba(37,99,235,.16)}
+#gEmail{background-image:var(--ic-user),linear-gradient(#CBD5E1,#CBD5E1);background-position:18px center,50px center;background-size:22px,1px 26px}
+#gPass,#gPass2{background-image:var(--ic-lock),linear-gradient(#CBD5E1,#CBD5E1);background-position:18px center,50px center;background-size:22px,1px 26px}
+.g-pw{position:relative;display:block}.g-pw input{padding-right:60px!important}
+.g-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:#475569;padding:10px;cursor:pointer;min-height:44px;min-width:44px;border-radius:10px;display:grid;place-items:center}
+.g-eye:hover{background:#F1F5F9;color:#2563EB}.g-eye svg{width:22px;height:22px}
+.g-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:14.5px;margin-top:-4px}.g-row label{display:flex;gap:8px;font-weight:500;align-items:center;color:#475569;font-size:14.5px}
+.g-row input[type=checkbox]{width:18px;height:18px;accent-color:#2563EB;min-height:0;margin:0}.g-alt{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;font-size:14.5px;color:#64748B}
+.g-form .g-link{margin:0;font-size:15px}.g-out{background:#fff;border:1px solid #CBD5E1;color:#0F172A;border-radius:12px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer;min-height:44px}.g-out:hover{border-color:#2563EB;color:#2563EB}
+.fb-acts{display:flex;gap:8px;align-items:center;margin-inline-start:auto}.fb-hb{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.28);border-radius:12px;padding:8px 14px;font:inherit;font-size:14px;font-weight:500;cursor:pointer;color:#fff;min-height:42px;transition:background-color .2s}
+dialog.fbd{border:1px solid #E2E8F0;border-radius:24px;padding:0;max-width:min(860px,96vw);width:100%;box-shadow:0 18px 50px rgba(11,23,57,.22)}dialog.fbd::backdrop{background:rgba(11,23,57,.45);backdrop-filter:blur(3px)}
+.fbd .in{padding:26px;display:grid;gap:14px}.fbd table{width:100%;border-collapse:collapse;font-size:14px}.fbd th{background:#F8FAFC;color:#475569;font-weight:600}.fbd td,.fbd th{border-bottom:1px solid #E2E8F0;padding:10px;text-align:start}
+.fbd input,.fbd select,.fbd textarea{font:inherit;font-size:16px;padding:10px 12px;border:1px solid #CBD5E1;border-radius:10px;width:100%}.fbd .r{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,2fr) minmax(0,1fr) auto;gap:8px;align-items:end}
+.fbd .b{background:linear-gradient(180deg,#2F6FF3,#2563EB);color:#fff;border:0;border-radius:12px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer;min-height:44px;box-shadow:0 6px 14px rgba(37,99,235,.22)}.fbd .g{background:#fff;color:#2563EB;border:1px solid #BFDBFE;box-shadow:none}.fbd .g:hover{background:#EFF6FF}
+.fbd .sc{max-height:46vh;overflow:auto;border:1px solid #E2E8F0;border-radius:14px}.fbd .note{font-size:13px;color:#64748B}
+@media(max-width:700px){.fbd .r{grid-template-columns:minmax(0,1fr)}.fb-acts{gap:6px}.fb-hb{padding:6px 10px;font-size:13px;min-height:38px}}`;
 
+const EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>', EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 4.4-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
 function mountLogin() {
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   const card = document.querySelector('.g-card'); if (!card) return;
   const sub = card.querySelector('.g-sub'); if (sub) sub.textContent = 'ยินดีต้อนรับ กรุณาเข้าสู่ระบบด้วยอีเมลที่ HR ลงทะเบียนไว้';
   const f = document.createElement('form'); f.className = 'g-form'; f.id = 'gLogin'; f.noValidate = true; f.hidden = true;
   f.innerHTML = `
-    <label>อีเมล<input type="email" id="gEmail" autocomplete="username" inputmode="email" required></label>
-    <label>รหัสผ่าน<span class="g-pw"><input type="password" id="gPass" autocomplete="current-password" required minlength="8"><button type="button" class="g-eye" id="gEye" aria-label="แสดงรหัสผ่าน">แสดง</button></span></label>
-    <label id="gP2w" hidden>ยืนยันรหัสผ่าน<input type="password" id="gPass2" autocomplete="new-password" minlength="8"></label>
+    <label>อีเมล<input type="email" id="gEmail" autocomplete="username" inputmode="email" placeholder="กรอกอีเมลที่ HR ลงทะเบียนไว้" required></label>
+    <label>รหัสผ่าน<span class="g-pw"><input type="password" id="gPass" autocomplete="current-password" placeholder="กรอกรหัสผ่าน" required minlength="8"><button type="button" class="g-eye" id="gEye" aria-label="แสดงรหัสผ่าน" aria-pressed="false">${EYE}</button></span></label>
+    <label id="gP2w" hidden>ยืนยันรหัสผ่าน<input type="password" id="gPass2" autocomplete="new-password" placeholder="กรอกรหัสผ่านอีกครั้ง" minlength="8"></label>
     <div class="g-row"><label><input type="checkbox" id="gKeep" checked> จดจำการเข้าสู่ระบบ</label><button type="button" class="g-link" id="gForgot">ลืมรหัสผ่าน?</button></div>
     <div class="g-msg" id="gFMsg" role="status" aria-live="polite"></div>
     <button class="g-btn" id="gSubmit" type="submit">เข้าสู่ระบบ</button>
@@ -162,7 +169,7 @@ function mountLogin() {
   card.insertBefore(v, firstF);
   let signup = false;
   const msg = (t, k = '') => { const m = $('gFMsg'); m.className = 'g-msg ' + k; m.textContent = t; };
-  $('gEye').onclick = () => { const p = $('gPass'); const s = p.type === 'password'; p.type = s ? 'text' : 'password'; $('gEye').textContent = s ? 'ซ่อน' : 'แสดง'; $('gEye').setAttribute('aria-label', s ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'); };
+  $('gEye').onclick = () => { const p = $('gPass'); const s = p.type === 'password'; p.type = s ? 'text' : 'password'; $('gEye').innerHTML = s ? EYE_OFF : EYE; $('gEye').setAttribute('aria-pressed', String(s)); $('gEye').setAttribute('aria-label', s ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'); };
   $('gMode').onclick = () => {
     signup = !signup; $('gP2w').hidden = !signup; $('gSubmit').textContent = signup ? 'ลงทะเบียน' : 'เข้าสู่ระบบ';
     $('gAltT').textContent = signup ? 'มีบัญชีแล้ว?' : 'ใช้งานครั้งแรก?'; $('gMode').textContent = signup ? 'กลับไปเข้าสู่ระบบ' : 'ตั้งรหัสผ่าน / ลงทะเบียน';
