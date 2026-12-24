@@ -64,7 +64,7 @@ service cloud.firestore {
     function evSup(e) {
       return me() == e.get('supervisorId', '')
         && resource.data.status in ['pending', 'draft', 'returned']
-        && changed().hasOnly(['scores', 'comments', 'att', 'decision', 'updatedAt', 'status', 'percent', 'submittedAt', 'log', 'payBy'])
+        && changed().hasOnly(['scores', 'comments', 'att', 'attAuto', 'decision', 'updatedAt', 'status', 'percent', 'submittedAt', 'log', 'payBy'])
         && request.resource.data.status in ['pending', 'draft', 'returned', 'submitted'];
     }
     function evAppr(e) {

@@ -162,6 +162,20 @@ dialog form{padding:24px}
 @media(max-width:900px){.ev{grid-template-columns:minmax(0,1fr)}.side{position:static}.hero{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.stack tr{border-bottom:1px solid var(--line)}.crit td.r{width:36px;padding:8px 2px}.crit .w,.crit .pt{width:44px}.hero .w{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 
+.crit tr.attrow td{padding-top:0;background:transparent}@media(max-width:600px){.crit tr.attrow{display:block}}
+.attx{margin-top:4px;display:grid;gap:10px;font-weight:400}
+.attb{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.attb .sub{font-size:13px}
+.attcard{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--soft);display:grid;gap:10px;color:var(--ink)}
+.attcard h4{margin:0;font-size:15px}.attcard ul{margin:0;padding-inline-start:20px;font-size:14px}.attcard details summary{cursor:pointer;font-size:14px;color:var(--brand);font-weight:600}
+.attg{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.attg>div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.attg b{font-size:16px;line-height:1.25}.attg span{font-size:12.5px;color:var(--mut)}.attg .warn b{color:var(--warn)}.attg .bad b{color:var(--bad)}
+.attlv{display:flex;align-items:center;gap:12px}.attlv .lv{flex:0 0 auto;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:24px;font-weight:700;background:var(--brand);color:#fff}
+.attsum{margin:0;font-size:14px;line-height:1.6}.attwarn{margin:0;font-size:13.5px;padding:8px 10px;border-radius:8px;background:light-dark(#fff7e0,#3a2e08);color:var(--warn)}
+.atterr{margin:0;padding:10px 12px;border-radius:10px;border:1px solid var(--bad);color:var(--bad);font-size:14px}
+.attcard textarea{min-height:60px}
+.attk input{min-width:76px}.attk th small,.attk td small{display:block;font-weight:400;color:var(--mut);font-size:12.5px}
+.attdays{border:0;padding:0;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:8px}.attdays legend{font-size:14px;color:var(--mut);margin-bottom:6px;padding:0}.attdays .ckl{padding:6px 12px}
 [hidden]{display:none!important}
 .top{position:relative}
 .bell{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;min-height:44px;min-width:44px;padding:0 12px;justify-content:center}
@@ -578,7 +592,7 @@ async function delEmp(id){
 }
 
 /* ---------- evaluation form ---------- */
-function loadDraft(ev){draftId=ev.id;const p=pays.get(ev.id)||{};draft={scores:{...(ev.scores||{})},comments:[...(ev.comments||[])].concat(['','','','','']).slice(0,5),att:{...(ev.att||{})},decision:{...(ev.decision||{})},self:{...(ev.self?.scores||{})},selfNote:'',pay:{base:p.base??'',raise:p.raise??'',effective:p.effective??''}};dirty=false;payDirty=false}
+function loadDraft(ev){draftId=ev.id;const p=pays.get(ev.id)||{};draft={scores:{...(ev.scores||{})},comments:[...(ev.comments||[])].concat(['','','','','']).slice(0,5),att:{...(ev.att||{})},decision:{...(ev.decision||{})},self:{...(ev.self?.scores||{})},selfNote:'',pay:{base:p.base??'',raise:p.raise??'',effective:p.effective??''}};dirty=false;payDirty=false;draft.attAuto=ev.attAuto?JSON.parse(JSON.stringify(ev.attAuto)):null;draft.attWhy=undefined;draft.attNew=false}
 function renderEval(id){
  const ev=evals.get(id);const emp=ev&&emps.get(ev.empId);
  if(!ev||!emp){$('app').innerHTML='<div class="empty">ไม่พบรอบประเมินนี้ หรือคุณไม่มีสิทธิ์เปิด<br><br><a class="btn ghost" href="#my">กลับ</a></div>';return}
@@ -616,10 +630,10 @@ function renderEval(id){
  ${selfCard}${hide?'<section class="card"><h2>ผลการประเมิน</h2><p class="note">ผลการประเมินจากผู้บังคับบัญชาจะแสดงที่นี่เมื่อผู้อนุมัติอนุมัติแล้ว</p></section>':''}<div ${hide?'hidden':''}>
  <section class="card ${editScores?'':'ro'}"><h2>หัวข้อการประเมิน</h2><p class="sub">5 = ดีมาก, 4 = ดี, 3 = พอใช้, 2 = ปรับปรุง, 1 = ต้องปรับปรุงอย่างมาก · คะแนนแต่ละข้อ = น้ำหนัก × ระดับ ÷ 5</p>
  <div class="scroll"><table class="crit"><thead><tr><th>หัวข้อ</th><th class="w">น้ำหนัก</th>${[5,4,3,2,1].map(n=>`<th class="r" title="${SCALE[n]}">${n}</th>`).join('')}<th class="pt">ได้</th></tr></thead><tbody>
- ${CRIT.map((c,i)=>{const v=+draft.scores[i+1]||0;return `<tr><td><b>${i+1}. ${c.t}</b> <span class="wt">น้ำหนัก ${c.w}</span><small>พิจารณาจาก: ${c.d}</small>${seeSelf&&!canSelf?`<small class="self">พนักงานประเมินตนเอง: ${+ev.self.scores?.[i+1]||'-'}</small>`:''}</td><td class="w">${c.w}</td>${[5,4,3,2,1].map(n=>`<td class="r"><label class="rb"><input type="radio" name="s${i+1}" value="${n}" aria-label="ข้อ ${i+1} ระดับ ${n} ${SCALE[n]}" ${v===n?'checked':''} ${dis}><span>${n}<small>${SCALE[n].replace('ต้องปรับปรุงอย่างมาก','ต้องปรับปรุงมาก')}</small></span></label></td>`).join('')}<td class="pt" id="pt${i+1}">${v?Math.round(c.w*v/5*100)/100:'-'}</td></tr>`}).join('')}
+ ${CRIT.map((c,i)=>{const v=+draft.scores[i+1]||0;return `<tr><td><b>${i+1}. ${c.t}</b> <span class="wt">น้ำหนัก ${c.w}</span><small>พิจารณาจาก: ${c.d}</small>${seeSelf&&!canSelf?`<small class="self">พนักงานประเมินตนเอง: ${+ev.self.scores?.[i+1]||'-'}</small>`:''}</td><td class="w">${c.w}</td>${[5,4,3,2,1].map(n=>`<td class="r"><label class="rb"><input type="radio" name="s${i+1}" value="${n}" aria-label="ข้อ ${i+1} ระดับ ${n} ${SCALE[n]}" ${v===n?'checked':''} ${dis}><span>${n}<small>${SCALE[n].replace('ต้องปรับปรุงอย่างมาก','ต้องปรับปรุงมาก')}</small></span></label></td>`).join('')}<td class="pt" id="pt${i+1}">${v?Math.round(c.w*v/5*100)/100:'-'}</td></tr>${i+1===attK()&&(editScores||draft.attAuto)?`<tr class="attrow"><td colspan="8">${attPanel(ev,editScores)}</td></tr>`:''}`}).join('')}
  <tr class="tot"><td><b>รวม</b></td><td class="w">100</td><td colspan="5"></td><td class="pt" id="ptAll">${p.v}</td></tr></tbody></table></div></section>
 
- <section class="card ${editAtt?'':'ro'}"><h2>สถิติการมาทำงาน</h2><p class="sub">ช่วง ${thL(emp.start)} – ${thL(emp.end)} · HR เป็นผู้กรอก</p>
+ <section class="card ${editAtt?'':'ro'}"><h2>สถิติการมาทำงาน</h2><p class="sub">ช่วง ${thL(emp.start)} – ${thL(emp.end)} · HR เป็นผู้กรอก หรือระบบกรอกให้เมื่อยืนยันผลจากไฟล์ EzyHR</p>
  <div class="grid2">${ATT.map(([k,t])=>`<div><label for="a_${k}">${t} (ครั้ง)</label><input id="a_${k}" type="number" min="0" inputmode="numeric" value="${esc(draft.att[k]??'')}" ${editAtt?'':'disabled'}></div>`).join('')}</div></section>
 
  <section class="card ${editScores?'':'ro'}"><h2>ความคิดเห็นผู้ประเมิน</h2>
@@ -645,6 +659,132 @@ function renderEval(id){
 }
 function liveScore(){const p=pct(draft.scores);if($('mPct')){$('mPct').textContent=p.v;$('mVer').textContent=p.all?(p.v>=PASS?'ผ่านเกณฑ์':'ไม่ผ่านเกณฑ์'):''}$('bigPct').textContent=p.v;$('mtr').style.width=Math.min(100,p.v)+'%';$('ptAll').textContent=p.v;CRIT.forEach((c,i)=>{const v=+draft.scores[i+1];$('pt'+(i+1)).textContent=v?Math.round(c.w*v/5*100)/100:'-'});$('verdict').textContent=!p.all?`ให้คะแนนแล้ว ${Object.values(draft.scores).filter(Boolean).length} จาก ${CRIT.length} ข้อ`:p.v>=PASS?`ผ่านเกณฑ์ (ไม่ต่ำกว่า ${PASS}%)`:`ไม่ผ่านเกณฑ์ ${PASS}%`;const t=(+draft.pay.base||0)+(+draft.pay.raise||0);if($('p_tot'))$('p_tot').value=t?money(t):''}
 
+/* ---------- attendance: EzyHR import, analysis & scoring (criterion "สภาพการมาปฏิบัติงาน") ---------- */
+const ATM=[['absent','ขาดงาน','วัน','max'],['late','มาสาย','ครั้ง','max'],['lateMin','มาสายรวม','นาที','max'],['early','ออกก่อนเวลา','ครั้ง','max'],['personal','ลากิจ','วัน','max'],['sick','ลาป่วย','วัน','max'],['vacation','ลาพักร้อน','วัน','max'],['other','ลาอื่นๆ','วัน','max'],['missing','สแกนเวลาไม่ครบ','ครั้ง','max'],['rate','อัตราการมาปฏิบัติงาน','%','min']];
+let attCfg=null,attRes=null,attRecs=null;
+const attK=()=>{let i=CRIT.findIndex(c=>String(c.t).trim()==='สภาพการมาปฏิบัติงาน');if(i<0)i=CRIT.findIndex(c=>/การมา(ปฏิบัติ)?งาน/.test(c.t)&&/ขาด|ลา|สาย/.test(c.t+' '+c.d));return i+1};
+const attConf=()=>({days:attCfg?.days?.length?attCfg.days:[1,2,3,4,5],levels:attCfg?.levels||{}});
+const attHasRule=(L,l)=>ATM.some(([k])=>L?.[l]?.[k]!==''&&L?.[l]?.[k]!=null);
+const nf=n=>n==null?'-':(Math.round(n*100)/100).toLocaleString('th-TH');
+function csvParse(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);out.push(row);row=[];f=''}else f+=c}if(f!==''||row.length){row.push(f);out.push(row)}return out}
+const ezHas=v=>{const s=String(v??'').trim();return s!==''&&s!=='-'};
+const ezN=v=>{const s=String(v??'').trim().replace(/,/g,'');if(!s||s==='-')return 0;const m=s.match(/^(\d+):(\d{1,2})(?::\d{1,2})?$/);if(m)return +m[1]*60+ +m[2];const n=parseFloat(s);return isNaN(n)?0:n};
+const ezDate=v=>{if(v instanceof Date&&!isNaN(v))return ymd(v);if(typeof v==='number'&&v>20000){const d=new Date(Math.round((v-25569)*864e5));return ymd(new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()))}const s=String(v??'').trim();let m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/);if(m){let y=+m[3];if(y>2400)y-=543;return ymd(new Date(y,m[2]-1,+m[1]))}m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m){let y=+m[1];if(y>2400)y-=543;return ymd(new Date(y,m[2]-1,+m[3]))}return null};
+const ezLeave=t=>{const base=String(t).split(/[\[(]/)[0].trim();return{k:/ป่วย/.test(base)?'sick':/กิจ/.test(base)?'personal':/พักร้อน|พักผ่อน/.test(base)?'vacation':'other',half:/ครึ่ง|half/i.test(t)?.5:1,key:String(t).replace(/\[[^\]]*\]/g,'').replace(/\s+/g,' ').trim()}};
+async function readEzy(file){
+ let rows;
+ if(/\.csv$/i.test(file.name)||file.type==='text/csv')rows=csvParse((await file.text()).replace(/^\uFEFF/,''));
+ else{await loadJs(XLSX_SRC);const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:true})}
+ const hi=rows.findIndex(r=>r.some(c=>String(c).trim()==='รหัสพนักงาน')&&r.some(c=>String(c).trim()==='วันที่'));
+ if(hi<0)throw new Error('ไม่พบคอลัมน์ "วันที่" และ "รหัสพนักงาน" — ใช้ไฟล์รายงานขาด ลา มาสาย ที่ Export จาก EzyHR');
+ const H=rows[hi].map(c=>String(c).trim());
+ return rows.slice(hi+1).filter(r=>r.some(c=>String(c).trim()!=='')).map(r=>{const o={};H.forEach((h,i)=>{if(h&&!(h in o))o[h]=r[i]});return o});
+}
+function attAnalyze(recs,emp,ev,cfg){
+ const code=String(emp.code||'').trim().toUpperCase();
+ const codes=[...new Set(recs.map(r=>String(r['รหัสพนักงาน']??'').trim().toUpperCase()).filter(Boolean))];
+ if(!code)return{err:`${emp.name} ยังไม่มีรหัสพนักงานในระบบ ให้ HR เพิ่มรหัสพนักงานในทะเบียนก่อน จึงจะตรวจสอบไฟล์ได้`};
+ const mine=recs.filter(r=>String(r['รหัสพนักงาน']??'').trim().toUpperCase()===code);
+ if(!mine.length)return{err:`รหัสพนักงานในไฟล์ (${codes.slice(0,3).join(', ')||'ไม่มี'}${codes.length>3?` และอีก ${codes.length-3} รหัส`:''}) ไม่ตรงกับ ${emp.code} ของ ${emp.name} — ระบบไม่บันทึกคะแนนจากไฟล์นี้`};
+ const from=emp.start,to=ev.due,days=new Set(cfg.days);const by=new Map();let fMin=null,fMax=null;
+ for(const r of mine){const d=ezDate(r['วันที่']);if(!d)continue;if(!fMin||d<fMin)fMin=d;if(!fMax||d>fMax)fMax=d;if(d<from||d>to)continue;if(!by.has(d))by.set(d,[]);by.get(d).push(r)}
+ if(!by.size)return{err:`ไฟล์มีข้อมูล ${fMin?`${th(fMin)} – ${th(fMax)}`:'ไม่มีวันที่'} ไม่อยู่ในช่วงรอบประเมิน ${th(from)} – ${th(to)}`};
+ const S={work:0,present:0,absent:0,sick:0,personal:0,vacation:0,other:0,late:0,lateMin:0,early:0,earlyMin:0,missing:0,nodata:0,off:0,leaveReq:0,rate:null,lateUnflag:0,earlyUnflag:0};const tm=v=>{if(v instanceof Date)return v.getHours()*60+v.getMinutes();const m=String(v??'').match(/(\d{1,2})[:.](\d{2})/);return m?+m[1]*60+ +m[2]:null};const req=new Set();
+ for(const[d,rs]of[...by].sort()){
+  const any=k=>rs.some(r=>ezHas(r[k]));const mx=k=>Math.max(0,...rs.map(r=>ezN(r[k])));
+  const shift=rs.map(r=>String(r['กะ']??'').trim()).find(ezHas)||'';
+  if(any('วันหยุด')||/dayoff|day off|^off$|หยุด/i.test(shift)||!days.has(pd(d).getDay())){S.off++;continue}
+  S.work++;
+  const lv={};rs.forEach(r=>{if(ezHas(r['ลา']))String(r['ลา']).split(/\r?\n|;|\|/).filter(ezHas).forEach(t=>{const L=ezLeave(t);lv[L.k]=Math.max(lv[L.k]||0,L.half);req.add(L.key)})});
+  let room=1;for(const k of['sick','personal','vacation','other'])if(lv[k]){const v=Math.min(lv[k],room);S[k]+=v;room-=v}
+  const ab=Math.min(1,mx('ขาดงาน (วัน)'));S.absent+=ab;
+  const inn=any('เวลาเข้างาน'),out=any('เวลาออกงาน');if(inn||out)S.present++;
+  const lt=mx('สาย (นาที)');if(lt>0){S.late++;S.lateMin+=lt}
+  const ea=mx('ออกก่อน (นาที)');if(ea>0){S.early++;S.earlyMin+=ea}
+  if(inn!==out||any('สแกนครั้งเดียว'))S.missing++;
+  const sh=shift.match(/(\d{1,2})[.:](\d{2})\s*-\s*(\d{1,2})[.:](\d{2})/);if(sh&&inn&&out&&room===1){const ci=Math.min(...rs.map(r=>tm(r['เวลาเข้างาน'])).filter(x=>x!=null)),co=Math.max(...rs.map(r=>tm(r['เวลาออกงาน'])).filter(x=>x!=null));if(!lt&&ci>+sh[1]*60+ +sh[2])S.lateUnflag++;if(!ea&&co<+sh[3]*60+ +sh[4])S.earlyUnflag++}
+  if(!inn&&!out&&room===1&&!ab)S.nodata++;
+ }
+ S.leaveReq=req.size;S.rate=S.present+S.absent>0?Math.round(S.present/(S.present+S.absent)*1000)/10:null;
+ const f=from>fMin?from:fMin,t=to<fMax?to:fMax;const warn=[];
+ if(fMin>from)warn.push(`ไฟล์เริ่มที่ ${th(fMin)} หลังวันเริ่มงาน ${th(from)} — ช่วงก่อนหน้าไม่มีข้อมูล`);
+ if(fMax<to)warn.push(`ไฟล์มีข้อมูลถึง ${th(fMax)} ยังไม่ถึงวันครบกำหนดรอบ ${th(to)}`);
+ if(S.lateUnflag)warn.push(`พบเวลาเข้างานหลังเวลาเริ่มกะ ${S.lateUnflag} วันที่ EzyHR ไม่ได้บันทึกว่ามาสาย — ระบบนับมาสายตามคอลัมน์ "สาย (นาที)" ของ EzyHR เท่านั้น ควรตรวจสอบกับ HR`);
+ if(S.earlyUnflag)warn.push(`พบเวลาออกงานก่อนเวลาเลิกกะ ${S.earlyUnflag} วันที่ EzyHR ไม่ได้บันทึกว่าออกก่อนเวลา — ระบบนับตามคอลัมน์ "ออกก่อน (นาที)" ของ EzyHR เท่านั้น`);
+ if(S.nodata)warn.push(`มี ${S.nodata} วันทำงานที่ไม่มีบันทึกเวลา ไม่มีการลา และ EzyHR ไม่ได้ระบุว่าขาดงาน — ระบบไม่นับเป็นขาดงาน ควรตรวจสอบกับ HR`);
+ if(codes.length>1)warn.push(`ไฟล์มีพนักงาน ${codes.length} คน ระบบใช้เฉพาะรหัส ${emp.code}`);
+ return{S,from:f,to:t,warn};
+}
+function attScore(S,cfg){
+ const L=cfg.levels;const lv=[5,4,3,2].filter(l=>attHasRule(L,l));
+ if(!lv.length)return{level:null,why:['HR ยังไม่ได้ตั้งเกณฑ์คะแนนการมาปฏิบัติงาน ระบบจึงยังไม่คำนวณคะแนน ผู้ประเมินให้คะแนนเองได้']};
+ const why=[];
+ for(const l of lv){const f=ATM.filter(([k,,,m])=>{const t=L[l][k];if(t===''||t==null)return false;if(S[k]==null)return false;return m==='min'?S[k]<+t:S[k]>+t}).map(([k,t,u,m])=>`${t} ${nf(S[k])} ${u} (ระดับ ${l} กำหนด${m==='min'?'ไม่ต่ำกว่า':'ไม่เกิน'} ${L[l][k]} ${u})`);
+  if(!f.length){why.push(`ผ่านทุกเงื่อนไขของระดับ ${l} (${SCALE[l]})`);return{level:l,why}}
+  why.push(`ไม่ถึงระดับ ${l}: ${f.join(', ')}`)}
+ why.push('ไม่ผ่านเงื่อนไขของระดับใดที่ HR กำหนด จึงได้ระดับ 1');return{level:1,why};
+}
+function attSummary(a){const S=a.S;const lvT=S.sick+S.personal+S.vacation+S.other;
+ return `ช่วง ${th(a.from)} – ${th(a.to)} มีวันทำงานตามตาราง ${nf(S.work)} วัน มาปฏิบัติงาน ${nf(S.present)} วัน ขาดงาน ${nf(S.absent)} วัน ลารวม ${nf(lvT)} วัน (ลาป่วย ${nf(S.sick)} · ลากิจ ${nf(S.personal)} · ลาพักร้อน ${nf(S.vacation)} · ลาอื่นๆ ${nf(S.other)}) มาสาย ${S.late} ครั้ง รวม ${nf(S.lateMin)} นาที ออกก่อนเวลา ${S.early} ครั้ง สแกนเวลาไม่ครบ ${S.missing} ครั้ง${S.rate==null?'':` อัตราการมาปฏิบัติงาน ${nf(S.rate)}%`}${S.nodata?` · ไม่มีข้อมูลบันทึกเวลา ${S.nodata} วัน (ไม่นับเป็นขาดงาน)`:''}`}
+function attRun(recs,emp,ev){const cfg=attConf();const a=attAnalyze(recs,emp,ev,cfg);if(a.err)return a;const s=attScore(a.S,cfg);return{...a,level:s.level,why:s.why,summary:attSummary(a)}}
+function attGrid(S){const it=[['วันทำงานตามตาราง',nf(S.work)+' วัน'],['มาปฏิบัติงาน',nf(S.present)+' วัน'],['ขาดงาน',nf(S.absent)+' วัน',S.absent?'bad':''],['ลาป่วย',nf(S.sick)+' วัน'],['ลากิจ',nf(S.personal)+' วัน'],['ลาพักร้อน',nf(S.vacation)+' วัน'],['ลาอื่นๆ',nf(S.other)+' วัน'],['มาสาย',`${S.late} ครั้ง · ${nf(S.lateMin)} น.`,S.late?'warn':''],['ออกก่อนเวลา',`${S.early} ครั้ง · ${nf(S.earlyMin)} น.`,S.early?'warn':''],['สแกนไม่ครบ',S.missing+' ครั้ง',S.missing?'warn':''],['อัตราการมาปฏิบัติงาน',S.rate==null?'-':nf(S.rate)+'%'],['ไม่มีข้อมูลบันทึกเวลา',S.nodata+' วัน',S.nodata?'warn':'']];
+ return `<div class="attg">${it.map(([t,v,c])=>`<div class="${c||''}"><b>${v}</b><span>${t}</span></div>`).join('')}</div>`}
+function attPanel(ev,ed){
+ const A=draft.attAuto,R=attRes?.evId===ev.id?attRes:null,k=attK(),w=CRIT[k-1]?.w||0;
+ let h='<div class="attx" id="attx">';
+ if(ed)h+=`<div class="attb"><button type="button" class="btn ghost sm" data-att="pick">${A||R?.S?'นำเข้าไฟล์ใหม่':'นำเข้าและวิเคราะห์ข้อมูล EzyHR'}</button>${attRecs?.evId===ev.id&&!R?.busy?'<button type="button" class="btn ghost sm" data-att="re">วิเคราะห์ใหม่</button>':''}<input type="file" id="attFile" accept=".csv,.xlsx,.xls" hidden><span class="sub">ไฟล์ .csv หรือ .xlsx จากรายงานขาด ลา มาสายของ EzyHR</span></div>`;
+ if(R?.busy)h+=`<p class="note"><span class="spin" style="display:inline-block;vertical-align:-4px;border-color:var(--line);border-top-color:var(--brand)"></span> กำลังอ่านและวิเคราะห์ไฟล์…</p>`;
+ else if(R?.err)h+=`<p class="atterr" role="alert">${esc(R.err)}</p>`;
+ else if(R?.S)h+=`<div class="attcard" role="region" aria-label="ผลวิเคราะห์การมาปฏิบัติงาน"><h4>ผลวิเคราะห์จากไฟล์ ${esc(R.file)}</h4>${attGrid(R.S)}
+  <div class="attlv">${R.level?`<span class="lv">${R.level}</span><div><b>คะแนนที่คำนวณได้: ระดับ ${R.level} (${SCALE[R.level]})</b><div class="sub">คะแนนถ่วงน้ำหนัก ${Math.round(w*R.level/5*100)/100} จาก ${w}</div></div>`:'<b>ยังไม่มีเกณฑ์ให้คะแนน</b>'}</div>
+  <ul>${R.why.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="attsum">${esc(R.summary)}</p>${R.warn.map(x=>`<p class="attwarn">${esc(x)}</p>`).join('')}
+  <div class="acts" style="margin:0"><button type="button" class="btn sm" data-att="ok">${R.level?'ยืนยันและกรอกคะแนน':'แนบผลวิเคราะห์ (ไม่กรอกคะแนน)'}</button><button type="button" class="btn ghost sm" data-att="cancel">ยกเลิก</button></div></div>`;
+ if(A&&!R?.S){const cur=+draft.scores[k]||0;
+  h+=`<div class="attcard saved"><div class="attlv">${A.level?`<span class="lv">${A.level}</span>`:''}<div><b>ข้อมูลจาก EzyHR${A.level?` · ระบบคำนวณได้ระดับ ${A.level}`:''}</b><div class="sub">${esc(A.file||'')} · นำเข้าเมื่อ ${ts(A.at)} โดย ${esc(nm(A.by))}</div></div></div>${attGrid(A.S)}<p class="attsum">${esc(A.summary)}</p>
+  ${A.adj&&cur===A.adj.to?`<p class="attwarn">ผู้ประเมินปรับคะแนนจาก ${A.adj.from} เป็น ${A.adj.to}: ${esc(A.adj.reason)}</p>`:''}
+  ${ed&&A.level?`<div id="attAdj" ${cur&&cur!==A.level?'':'hidden'}><label for="attWhy">เหตุผลที่ปรับคะแนนจากที่ระบบคำนวณ (จำเป็น)</label><small class="sub">ระบุเหตุผลเชิงการทำงาน ไม่ต้องระบุอาการหรือข้อมูลสุขภาพ</small><textarea id="attWhy" rows="2">${esc(draft.attWhy??(A.adj?.to===cur?A.adj.reason:''))}</textarea></div>`:''}
+  <details><summary>เหตุผลประกอบคะแนนและประวัติ</summary><ul>${(A.why||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${(A.warn||[]).map(x=>`<p class="attwarn">${esc(x)}</p>`).join('')}<ul class="log">${(A.hist||[]).map(x=>`<li><b>${x.kind==='auto'?`นำเข้าไฟล์ · ระดับ ${x.level??'-'}`:x.kind==='reimport'?`นำเข้าไฟล์ใหม่ · ระดับ ${x.level??'-'}`:x.kind==='adjust'?`ปรับคะแนน ${x.from} → ${x.to}`:`กลับไปใช้คะแนนที่ระบบคำนวณ`}</b><div class="sub">${esc(nm(x.by))} · ${ts(x.at)}</div>${x.reason?`<div>${esc(x.reason)}</div>`:''}</li>`).join('')}</ul></details></div>`}
+ return h+'</div>'}
+function attAdjSync(){const b=$('attAdj');if(!b||!draft?.attAuto?.level)return;const c=+draft.scores[attK()]||0;b.hidden=!(c&&c!==draft.attAuto.level)}
+function attRefresh(id){if(draft)readForm();dirty=true;renderEval(id);$('attx')?.scrollIntoView({block:'nearest'})}
+async function attImport(file){const r=route();if(r.v!=='ev')return;const ev=evals.get(r.id),emp=emps.get(ev?.empId);if(!ev||!emp)return;
+ if(file.size>10e6){attRes={evId:ev.id,err:'ไฟล์ใหญ่เกิน 10 MB'};return attRefresh(ev.id)}
+ attRes={evId:ev.id,busy:true};attRefresh(ev.id);
+ try{const recs=await readEzy(file);attRecs={evId:ev.id,file:file.name,recs};attRes={evId:ev.id,file:file.name,...attRun(recs,emp,ev)}}catch(e){attRecs=null;attRes={evId:ev.id,err:e?.message||'อ่านไฟล์ไม่สำเร็จ'}}
+ attRefresh(ev.id)}
+function attBtn(a,t){
+ if(a==='cfgsave')return attCfgSave();
+ const r=route();if(r.v!=='ev')return;const ev=evals.get(r.id),emp=emps.get(ev?.empId);if(!ev)return;
+ if(a==='pick'){const f=$('attFile');f.value='';f.click();return}
+ if(a==='cancel'){attRes=null;return attRefresh(ev.id)}
+ if(a==='re'){if(attRecs?.evId===ev.id){attRes={evId:ev.id,file:attRecs.file,...attRun(attRecs.recs,emp,ev)};attRefresh(ev.id)}return}
+ if(a==='ok'){const R=attRes;if(!R?.S||R.evId!==ev.id)return;readForm();const k=attK(),prev=draft.attAuto,at=new Date().toISOString();
+  draft.attAuto={file:R.file,from:R.from,to:R.to,S:R.S,level:R.level,why:R.why,summary:R.summary,warn:R.warn,at,by:me,hist:[...(prev?.hist||[]),{kind:prev?'reimport':'auto',at,by:me,level:R.level}]};
+  if(R.level&&k)draft.scores[k]=R.level;draft.attWhy=undefined;draft.attNew=true;
+  draft.att={...draft.att,late:R.S.late,absent:R.S.absent,personal:R.S.personal,sick:R.S.sick,other:R.S.vacation+R.S.other};
+  attRes=null;dirty=true;renderEval(ev.id);$('attx')?.scrollIntoView({block:'nearest'});toast(R.level?`กรอกคะแนนหัวข้อ ${k} เป็นระดับ ${R.level} แล้ว · กด "บันทึกร่าง" เพื่อบันทึก`:'แนบผลวิเคราะห์แล้ว · กด "บันทึกร่าง" เพื่อบันทึก')}
+}
+function attCheck(act,now,log){/* returns false to stop saving */
+ const A=draft.attAuto;if(!A||!(act==='save'||act==='submit'))return true;const k=attK();
+ if(draft.attNew){log.push({step:`นำเข้าข้อมูลการมาปฏิบัติงานจาก EzyHR${A.level?` · ระบบคำนวณได้ระดับ ${A.level}`:''}`,by:me,at:now});}
+ const cur=+draft.scores[k]||0;
+ if(A.level&&cur&&cur!==A.level){
+  if(!(A.adj&&A.adj.to===cur&&draft.attWhy===undefined)){const why=String(draft.attWhy??'').trim();if(!why){toast('ระบุเหตุผลที่ปรับคะแนนหัวข้อสภาพการมาปฏิบัติงานจากที่ระบบคำนวณ');$('attWhy')?.focus();return false}
+   if(!(A.adj&&A.adj.to===cur&&A.adj.reason===why)){A.adj={from:A.level,to:cur,reason:why,by:me,at:now};A.hist=[...(A.hist||[]),{kind:'adjust',at:now,by:me,from:A.level,to:cur,reason:why}];log.push({step:`ปรับคะแนนสภาพการมาปฏิบัติงานจาก ${A.level} (ระบบคำนวณ) เป็น ${cur}`,by:me,at:now,note:why})}}}
+ else if(A.adj&&cur===A.level){delete A.adj;A.hist=[...(A.hist||[]),{kind:'revert',at:now,by:me}];log.push({step:`ใช้คะแนนสภาพการมาปฏิบัติงานตามที่ระบบคำนวณ (${A.level})`,by:me,at:now})}
+ return true}
+function attCfgCard(){const c=attConf(),L=c.levels,DN=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+ return `<section class="card" id="attCfg"><h2>เกณฑ์คะแนนสภาพการมาปฏิบัติงาน (นำเข้าจาก EzyHR)</h2><p class="sub">ใช้กับหัวข้อ "สภาพการมาปฏิบัติงาน" เมื่อผู้ประเมินนำเข้าไฟล์ EzyHR · ระบบให้ระดับสูงสุดที่ผ่านทุกเงื่อนไขที่กรอกไว้ของระดับนั้น ถ้าไม่ผ่านระดับใดได้ระดับ 1 · ช่องว่าง = ไม่ใช้เงื่อนไขนั้น · ระดับที่ไม่กรอกเลยจะถูกข้าม · ไม่ใช้กับคะแนนหัวข้ออื่น</p>
+ <fieldset class="attdays"><legend>วันทำงานปกติ — วันอื่น วันหยุด และ DAYOFF ในไฟล์ไม่นับเป็นวันทำงาน</legend>${[1,2,3,4,5,6,0].map(d=>`<label class="ckl"><input type="checkbox" class="chk" id="akd_${d}" ${c.days.includes(d)?'checked':''}> ${DN[d]}</label>`).join('')}</fieldset>
+ <div class="scroll"><table class="attk"><thead><tr><th>เงื่อนไข</th>${[5,4,3,2].map(l=>`<th>ระดับ ${l}<small>${SCALE[l]}</small></th>`).join('')}</tr></thead><tbody>${ATM.map(([k,t,u,m])=>`<tr><td>${t}<small>${m==='min'?'ไม่ต่ำกว่า':'ไม่เกิน'} (${u})</small></td>${[5,4,3,2].map(l=>`<td><input id="ak_${l}_${k}" type="number" min="0" step="any" inputmode="decimal" aria-label="${t} ระดับ ${l}" value="${esc(L[l]?.[k]??'')}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+ <p class="sub">${attCfg?.updatedAt?`บันทึกล่าสุด ${ts(attCfg.updatedAt)} โดย ${esc(nm(attCfg.by))}`:'ยังไม่ได้ตั้งเกณฑ์ — ผู้ประเมินนำเข้าไฟล์และดูผลวิเคราะห์ได้ แต่ระบบจะยังไม่คำนวณคะแนนให้'}</p>
+ <div class="acts"><button class="btn" type="button" data-att="cfgsave">บันทึกเกณฑ์การมาปฏิบัติงาน</button></div></section>`}
+async function attCfgSave(){
+ const days=[0,1,2,3,4,5,6].filter(d=>$('akd_'+d)?.checked);if(!days.length)return toast('เลือกวันทำงานปกติอย่างน้อย 1 วัน');
+ const levels={};for(const l of[5,4,3,2]){levels[l]={};for(const[k]of ATM){const v=$(`ak_${l}_${k}`)?.value.trim();if(v!==''&&v!=null){const n=+v;if(!(n>=0)||(k==='rate'&&n>100))return toast('ค่าเกณฑ์ต้องเป็นตัวเลขไม่ติดลบ (อัตราไม่เกิน 100)');levels[l][k]=n}}}
+ for(const[k,t,,m]of ATM){const ls=[5,4,3,2].filter(l=>levels[l][k]!=null);for(let i=1;i<ls.length;i++){const hi=levels[ls[i-1]][k],lo=levels[ls[i]][k];if(m==='max'?hi>lo:hi<lo)return toast(`${t}: ระดับ ${ls[i-1]} ต้อง${m==='max'?'เข้มกว่า (ค่าน้อยกว่าหรือเท่ากับ)':'เข้มกว่า (ค่ามากกว่าหรือเท่ากับ)'} ระดับ ${ls[i]}`)}}
+ try{const v={days,levels,updatedAt:new Date().toISOString(),by:me};await db.doc('config/attendance').set(v);attCfg=v;toast('บันทึกเกณฑ์การมาปฏิบัติงานแล้ว');renderSettings()}catch(e){toast('บันทึกไม่สำเร็จ: '+(e?.code||'error'))}}
+
 function readForm(){
  const g=k=>$(k)?.value??'';
  draft.comments=[0,1,2,3,4].map(i=>g('c_'+i));
@@ -657,8 +797,9 @@ async function doAct(act,id){
  const note=$('actNote')?.value.trim()||'';
  const now=new Date().toISOString();
  const log=[...(ev.log||[])];
- const base={scores:draft.scores,comments:draft.comments,att:draft.att,decision:draft.decision,updatedAt:now};
+ const base={scores:draft.scores,comments:draft.comments,att:draft.att,decision:draft.decision,updatedAt:now,...(draft.attAuto?{attAuto:draft.attAuto}:{})};
  let up={},msg='';
+ if(!attCheck(act,now,log))return;
  if(act==='save'){up={...base,status:ev.status==='pending'?'draft':ev.status};log.push({step:'บันทึกร่าง',by:me,at:now});msg='บันทึกร่างแล้ว'}
  else if(act==='submit'){const p=pct(draft.scores);if(!p.all){toast(`ให้คะแนนให้ครบทั้ง ${CRIT.length} ข้อก่อนส่ง`);return}if(!draft.decision.type){toast('เลือกข้อเสนอของผู้ประเมินก่อนส่ง');return}
   const D=draft.decision;if(D.type==='extend'&&!D.next){toast('ระบุวันประเมินผลครั้งต่อไป');return}if(D.type==='fail'&&!D.end){toast('ระบุวันที่สิ้นสุดการทำงาน');return}
@@ -1007,7 +1148,8 @@ function renderSettings(){
  ${tplD.rounds.map((r,i)=>`<div class="trow r"><div><label for="rd_${i}">ครั้งที่ ${i+1}: ชื่อรอบ "ครบ … วัน"</label><input id="rd_${i}" type="number" min="1" value="${esc(r.days)}"></div><div><label for="ro_${i}">ครบกำหนดเมื่อวันเริ่ม + (วัน)</label><input id="ro_${i}" type="number" min="1" value="${esc(r.off)}"></div><div class="mini"><button type="button" data-ta="rdel" data-i="${i}" aria-label="ลบรอบ" ${tplD.rounds.length>1?'':'disabled'}>ลบ</button></div></div>`).join('')}
  <div class="acts"><button class="btn ghost" type="button" data-ta="radd" ${tplD.rounds.length<5?'':'disabled'}>+ เพิ่มรอบ</button></div></section>
  <label style="display:flex;gap:8px;align-items:center;color:var(--ink);margin:8px 0 16px"><input type="checkbox" id="tapply" class="chk" ${tplApply?'checked':''}> ใช้หัวข้อและเกณฑ์ใหม่กับรอบที่ยังไม่เริ่มประเมินด้วย</label>
- <div class="acts"><button class="btn" type="button" data-ta="save">บันทึกแบบฟอร์ม</button><button class="btn ghost" type="button" data-ta="undo">ยกเลิกการแก้ไข</button><button class="btn ghost" type="button" data-ta="def">คืนค่าตามฟอร์มกระดาษ</button></div>`;
+ <div class="acts"><button class="btn" type="button" data-ta="save">บันทึกแบบฟอร์ม</button><button class="btn ghost" type="button" data-ta="undo">ยกเลิกการแก้ไข</button><button class="btn ghost" type="button" data-ta="def">คืนค่าตามฟอร์มกระดาษ</button></div>
+ ${attCfgCard()}`;
  wsum();
 }
 function wsum(){const s=tplD.crit.reduce((a,c)=>a+(+c.w||0),0);const el=$('wsum');if(el){el.textContent=`น้ำหนักรวม ${s} จาก 100${s===100?' ✓':' — ต้องรวมได้ 100 พอดี'}`;el.className=s===100?'ok':'err'}}
@@ -1439,6 +1581,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.clear){const k=t.dataset.clear;const box=document.querySelector(`[data-pk="${k}"]`);box.innerHTML=`<input type="hidden" id="pk_${k}" value=""><input id="pq_${k}" placeholder="พิมพ์ชื่อเพื่อค้นหา" autocomplete="off"><ul hidden></ul>`;$('pq_'+k).focus();pickerSearch(k,'');return}
  if(t.dataset.pick){const k=t.dataset.pick,id=t.dataset.id;const box=document.querySelector(`[data-pk="${k}"]`);box.innerHTML=`<input type="hidden" id="pk_${k}" value="${esc(id)}"><div class="picked"><span>${esc(names[id]||'ผู้ใช้')}</span><button type="button" data-clear="${k}">เปลี่ยน</button></div>`;return}
  if(t.dataset.pdf){const r=route();if(r.v==='rv'){t.disabled=true;const o=t.textContent;t.textContent='กำลังสร้าง PDF…';makeRvPdf(r.id).finally(()=>{t.disabled=false;t.textContent=o});return}if(r.v==='ev'){t.disabled=true;const o=t.textContent;t.textContent='กำลังสร้าง PDF…';makePdf(r.id).finally(()=>{t.disabled=false;t.textContent=o})}return}
+ if(t.dataset.att){attBtn(t.dataset.att,t);return}
  if(t.dataset.act){const r=route();if(r.v==='ev'){t.disabled=true;doAct(t.dataset.act,r.id).finally(()=>{t.disabled=false})}}
 });
 let srch=0;
@@ -1456,7 +1599,8 @@ document.addEventListener('input',e=>{
  dirty=true;
  if(/^ss\d+$/.test(el.name)){draft.self[el.name.slice(2)]=+el.value;return}
  if(el.id==='selfNote'){draft.selfNote=el.value;return}
- if(/^s\d+$/.test(el.name)){draft.scores[el.name.slice(1)]=+el.value;liveScore();return}
+ if(el.id==='attWhy'){draft.attWhy=el.value;return}
+ if(/^s\d+$/.test(el.name)){draft.scores[el.name.slice(1)]=+el.value;liveScore();attAdjSync();return}
  if(el.name==='dec'){draft.decision.type=el.value;document.querySelectorAll('.opt').forEach(o=>o.classList.toggle('on',o.querySelector('input[name=dec]').checked));return}
  if(/^p_/.test(el.id)){payDirty=true;readForm();liveScore();return}
 });
@@ -1469,6 +1613,7 @@ document.addEventListener('change',e=>{const el=e.target;
  if(el.id==='xd'){filtP.d=el.value;renderPeople()}if(el.id==='xs'){filtP.s=el.value;renderPeople()}
  if(el.id==='ry'){rep.y=el.value;renderReports()}if(el.id==='rd'){rep.d=el.value;renderReports()}
  if(el.id==='impFile'&&el.files[0])readImport(el.files[0]);
+ if(el.id==='attFile'&&el.files[0]){attImport(el.files[0]);return}
  if(route().v==='ev'&&draft&&(el.name==='dec'||/^s{1,2}\d+$/.test(el.name)||el.id==='d_ceo'))dirty=true});
 $('empForm').addEventListener('submit',e=>{e.preventDefault();const k=$('empForm').dataset.kind;if(k==='help')return;if(k==='contact')saveContact();else if(k==='dept')saveDept();else if(k==='imp')doImport();else if(k==='cycle')saveCycle();else if(k==='cyemp')saveAddEmp();else if(k==='rater')saveRater();else saveEmp()});
 document.addEventListener('click',e=>{if(bellOpen&&!e.target.closest('#np,#bellBtn')){bellOpen=false;renderBell()}if(!e.target.closest('.picker'))document.querySelectorAll('.picker ul').forEach(u=>u.hidden=true)},true);
@@ -1494,6 +1639,7 @@ const hotData=new Promise(r=>window.claude?.hot?.ready?window.claude.hot.ready(r
  db.doc('config/form').onSnapshot(s=>{TPL=s.exists&&s.data().tpl?.crit?.length?s.data().tpl:DEF_TPL;softRender()},()=>{});
  if(me){prefsRef=db.doc(`data/users/${me}/prefs`);prefsRef.onSnapshot(s=>{seenAt=s.exists?s.data().seenAt||'':'';renderBell()},()=>{prefsRef=null})}
  $('bellBtn').hidden=false;
+ db.doc('config/attendance').onSnapshot(s=>{attCfg=s.exists?s.data():null;if(['settings','ev'].includes(route().v))softRender()},()=>{});
  db.doc('config/contact').onSnapshot(s=>{contact=s.exists?s.data():{}},()=>{});
  db.doc('config/depts').onSnapshot(s=>{deptCfg=s.exists?{...(s.data().map||{})}:{};Object.values(deptCfg).forEach(c=>{[c.supervisorId,c.approverId].forEach(i=>i&&ids.add(i))});needNames([...ids]);if(route().v==='people')softRender()},()=>{});
  db.collection('forms').onSnapshot(s=>{forms.clear();s.docs.forEach(d=>forms.set(d.id,{id:d.id,...d.data()}));softRender()},()=>{});
