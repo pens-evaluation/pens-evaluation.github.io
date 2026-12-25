@@ -9,7 +9,7 @@ import {
   signOut, setPersistence, browserLocalPersistence, browserSessionPersistence, reload
 } from 'firebase/auth';
 import {
-  initializeFirestore, connectFirestoreEmulator, doc, collection, query, where,
+  getFirestore, connectFirestoreEmulator, doc, collection, query, where,
   onSnapshot, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, arrayUnion
 } from 'firebase/firestore';
 
@@ -103,7 +103,8 @@ function docApi(path) {
 function colApi(name) {
   const q = () => (SCOPED.includes(name) && !admin) ? query(collection(fs, name), where('access', 'array-contains', me)) : collection(fs, name);
   return {
-    onSnapshot(next, fail) { return onSnapshot(q(), s => next(wrapQuery(s)), e => fail && fail(err(e))); },
+    // o.meta: also report when the data becomes confirmed by the server (fromCache true -> false with no data change)
+    onSnapshot(next, fail, o) { return onSnapshot(q(), { includeMetadataChanges: !!o?.meta }, s => next(wrapQuery(s)), e => fail && fail(err(e))); },
     async get() { try { return wrapQuery(await getDocs(q())); } catch (e) { throw err(e); } }
   };
 }
@@ -329,7 +330,7 @@ async function start() {
   // __FIREBASE_CONFIG__ is injected at build time from firebase.config.json.
   cfg = LOCAL ? { apiKey: 'demo-key', projectId: 'demo-pens', authDomain: 'localhost' } : __FIREBASE_CONFIG__;
   if (!LOCAL && !cfg?.apiKey) { const m = $('gFMsg'); if (m) { m.className = 'g-msg err'; m.textContent = 'ระบบยังไม่ได้ตั้งค่าการเชื่อมต่อ กรุณาติดต่อผู้ดูแลระบบ'; } showForm(true); return; }
-  app = initializeApp(cfg); auth = getAuth(app); auth.languageCode = 'th'; fs = initializeFirestore(app, { experimentalForceLongPolling: true }); // long polling: streaming WebChannel stalls behind some proxies/embedded browsers
+  app = initializeApp(cfg); auth = getAuth(app); auth.languageCode = 'th'; fs = getFirestore(app);
   if (LOCAL) { connectAuthEmulator(auth, `http://${location.hostname}:9099`, { disableWarnings: true }); connectFirestoreEmulator(fs, location.hostname, 8080); }
   if (sessionStorage.getItem('pensIdle')) { sessionStorage.removeItem('pensIdle'); setTimeout(() => { const m = $('gFMsg'); if (m) { m.className = 'g-msg'; m.textContent = `ออกจากระบบอัตโนมัติเพราะไม่มีการใช้งานเกิน ${IDLE_MIN} นาที`; } }, 50); }
   let resolved = false;

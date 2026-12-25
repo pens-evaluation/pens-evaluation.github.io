@@ -1869,7 +1869,7 @@ const hotData=new Promise(r=>window.claude?.hot?.ready?window.claude.hot.ready(r
  const slow=()=>{if(loaded.e&&loaded.v)return;if(!tries++){try{uE?.();uV?.()}catch{}subE();subV();timer=setTimeout(slow,10000);return}if(!loaded.e||!loaded.v)gateSet('err','ยังเชื่อมต่อฐานข้อมูลไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่',{retry:true});if(!loaded.e||!loaded.v)$('app').innerHTML='<div class="empty">ยังเชื่อมต่อฐานข้อมูลไม่ได้ ข้อมูลจะขึ้นเองเมื่อเชื่อมต่อได้</div>'};timer=setTimeout(slow,8000);
  const fail=e=>{clearTimeout(timer);if(!loaded.e||!loaded.v)gateSet('err','เข้าสู่ระบบไม่สำเร็จ: เชื่อมต่อข้อมูลไม่ได้'+(e?.code==='revoked'?' (สิทธิ์ถูกยกเลิก)':''),{retry:e?.code!=='revoked'});if(e?.code!=='revoked')toast('การเชื่อมต่อข้อมูลขัดข้อง: '+(e?.code||''))};
  const ids=new Set();
- const subE=()=>{uE=db.collection('employees').onSnapshot(s=>{emps.clear();s.docs.forEach(d=>{const v={id:d.id,...d.data()};emps.set(d.id,v);[v.supervisorId,v.approverId,v.userId].forEach(i=>i&&ids.add(i))});needNames([...ids]);if(!s.metadata.fromCache){loaded.e=true;if(loaded.v)clearTimeout(timer)}softRender()},fail)};subE();
+ const subE=()=>{uE=db.collection('employees').onSnapshot(s=>{emps.clear();s.docs.forEach(d=>{const v={id:d.id,...d.data()};emps.set(d.id,v);[v.supervisorId,v.approverId,v.userId].forEach(i=>i&&ids.add(i))});needNames([...ids]);if(!s.metadata.fromCache){loaded.e=true;if(loaded.v)clearTimeout(timer)}softRender()},fail,{meta:true})};subE();
  db.doc('config/form').onSnapshot(s=>{TPL=s.exists&&s.data().tpl?.crit?.length?s.data().tpl:DEF_TPL;softRender()},()=>{});
  if(me){prefsRef=db.doc(`data/users/${me}/prefs`);prefsRef.onSnapshot(s=>{seenAt=s.exists?s.data().seenAt||'':'';renderBell()},()=>{prefsRef=null})}
  $('bellBtn').hidden=false;
@@ -1880,7 +1880,7 @@ const hotData=new Promise(r=>window.claude?.hot?.ready?window.claude.hot.ready(r
  db.collection('cycles').onSnapshot(s=>{cycles.clear();s.docs.forEach(d=>cycles.set(d.id,{id:d.id,...d.data()}));softRender()},()=>{});
  db.collection('reviews').onSnapshot(s=>{reviews.clear();s.docs.forEach(d=>{const v={id:d.id,...d.data()};reviews.set(d.id,v);[v.raterId,...(v.log||[]).map(l=>l.by)].forEach(i=>i&&ids.add(i))});needNames([...ids]);softRender()},()=>{});
  db.collection('fb').onSnapshot(s=>{fbs.clear();s.docs.forEach(d=>fbs.set(d.id,{id:d.id,...d.data()}));needNames([...fbs.values()].map(f=>f.peer));softRender()},()=>{});
- const subV=()=>{uV=db.collection('evals').onSnapshot(s=>{evals.clear();s.docs.forEach(d=>{const v={id:d.id,...d.data()};evals.set(d.id,v);(v.log||[]).forEach(l=>l.by&&ids.add(l.by))});needNames([...ids]);if(!s.metadata.fromCache){loaded.v=true;if(loaded.e)clearTimeout(timer)}softRender()},fail)};subV();
+ const subV=()=>{uV=db.collection('evals').onSnapshot(s=>{evals.clear();s.docs.forEach(d=>{const v={id:d.id,...d.data()};evals.set(d.id,v);(v.log||[]).forEach(l=>l.by&&ids.add(l.by))});needNames([...ids]);if(!s.metadata.fromCache){loaded.v=true;if(loaded.e)clearTimeout(timer)}softRender()},fail,{meta:true})};subV();
 })();
 }
 </script>
