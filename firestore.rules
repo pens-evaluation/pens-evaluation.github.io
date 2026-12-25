@@ -46,6 +46,8 @@ service cloud.firestore {
     match /config/{d} { allow read: if active(); allow write: if isAdmin(); }
     match /forms/{d}  { allow read: if active(); allow write: if isAdmin(); }
     match /cycles/{d} { allow read: if active(); allow write: if isAdmin(); }
+    // HR-only settings (salary/bonus policy per cycle)
+    match /hr/{d} { allow read, write: if isAdmin(); }
 
     // ----- employees: HR writes; others read only records they are linked to -----
     match /employees/{id} {

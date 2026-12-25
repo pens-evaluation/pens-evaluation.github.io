@@ -33,10 +33,14 @@ async function empOf(id) { const s = await getDoc(doc(fs, 'employees', id)); ret
 const uniq = a => [...new Set(a.filter(Boolean).map(lc))];
 async function reviewAccess(r) {
   const e = await empOf(r.empId);
-  let anon = false;
-  if (r.cycleId) { const c = await getDoc(doc(fs, 'cycles', r.cycleId)); anon = !!(c.exists() && c.data().form?.anon); }
+  let anon = false, hold = false;
+  if (r.cycleId) {
+    const c = await getDoc(doc(fs, 'cycles', r.cycleId));
+    if (c.exists()) { const d = c.data(); anon = !!d.form?.anon; hold = !!d.form?.calib && !d.published; }
+  }
   const peerish = r.rel === 'peer' || r.rel === 'sub';
-  return uniq([r.raterId, e.supervisorId, e.approverId, (!peerish || !anon) && e.userId]);
+  // calibrated cycles: the person being evaluated sees others' results only after HR announces them
+  return uniq([r.raterId, e.supervisorId, e.approverId, (!peerish || !anon) && !(hold && r.rel !== 'self') && e.userId]);
 }
 async function evalAccess(v) { const e = await empOf(v.empId); return uniq([e.supervisorId, e.approverId, e.userId]); }
 const empAccess = e => uniq([e.userId, e.supervisorId, e.approverId, ...(e.raters || [])]);

@@ -176,6 +176,8 @@ dialog form{padding:24px}
 .attcard textarea{min-height:60px}
 .attk input{min-width:76px}.attk th small,.attk td small{display:block;font-weight:400;color:var(--mut);font-size:12.5px}
 .attdays{border:0;padding:0;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:8px}.attdays legend{font-size:14px;color:var(--mut);margin-bottom:6px;padding:0}.attdays .ckl{padding:6px 12px}
+.dist td,.calt td{vertical-align:middle}.dist .tr{display:inline-block;width:calc(100% - 40px);height:10px;border-radius:6px;background:var(--line);vertical-align:middle;overflow:hidden}.dist .tr i{display:block;height:100%;background:var(--brand);border-radius:6px}
+.calt select{min-width:72px}.calt input{min-width:180px}.calt tr.adj td{background:light-dark(#fffbea,#2a2410)}.salp input{max-width:140px}
 [hidden]{display:none!important}
 .top{position:relative}
 .bell{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;min-height:44px;min-width:44px;padding:0 12px;justify-content:center}
@@ -259,7 +261,7 @@ a.fcard:hover{border-color:var(--brand)}
 .cklist{display:grid;gap:6px;max-height:50vh;overflow:auto;margin:8px 0}
 .trow.f{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.6fr) 84px auto}
 .trow.q{grid-template-columns:minmax(0,1fr) auto}
-.trow.g{grid-template-columns:90px minmax(0,1fr) 140px auto}
+.trow.g{grid-template-columns:90px minmax(0,1fr) 130px 130px auto}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0}
 .kpis>div{background:var(--soft);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column}
 .kpis b{font-size:28px;color:var(--brand)}.kpis span{color:var(--mut);font-size:14px}
@@ -1119,9 +1121,9 @@ function renderMine(){
  if(!mineE.length){$('app').innerHTML='<h1>ผลประเมินของฉัน</h1><div class="empty">บัญชีของคุณยังไม่ได้ผูกกับข้อมูลพนักงาน ติดต่อ HR ให้เลือกบัญชีของคุณในทะเบียนพนักงาน</div>';return}
  const ids=new Set(mineE.map(e=>e.id));
  const cyc=[...new Set(rvList().filter(r=>ids.has(r.empId)).map(r=>r.cycleId+'~'+r.empId))].map(k=>{const[cid,eid]=k.split('~');return{c:cycles.get(cid),eid}}).sort((a,b)=>(b.c.due||'').localeCompare(a.c.due||''));
- const cycHTML=cyc.length?`<section class="card"><h2>การประเมินผลงาน</h2><div class="rcards">${cyc.map(({c,eid})=>{const rs=rvOf(c.id,eid);const sp=rs.find(r=>r.rel==='sup');const sf=rs.find(r=>r.rel==='self');const vis=sp&&RV_DONE.includes(sp.status)&&sp.percent!=null;
+ const cycHTML=cyc.length?`<section class="card"><h2>การประเมินผลงาน</h2><div class="rcards">${cyc.map(({c,eid})=>{const rs=rvOf(c.id,eid);const sp=rs.find(r=>r.rel==='sup');const sf=rs.find(r=>r.rel==='self');const vis=sp&&RV_DONE.includes(sp.status)&&sp.percent!=null&&!held(c);
   const hint=sf&&canEditRv(sf)?`<a class="chip gold" href="#rv-${esc(sf.id)}">ประเมินตนเอง</a>`:sp&&canAckRv(sp)?`<a class="chip gold" href="#rv-${esc(sp.id)}">รอคุณกดรับทราบ</a>`:'';
-  return `<div class="rcard"><a href="#cr-${esc(c.id)}~${esc(eid)}"><b>${esc(c.name)}</b></a><span class="sub">${esc(c.form?.name)} · ${th(c.due)}</span><div>${sp?chip(sp.status):''} ${hint}</div><div class="rs">${vis?`${sp.percent}% ${sp.grade?`<span class="grade">${esc(sp.grade)}</span>`:''}`:'<small>ผลจะแสดงเมื่อการประเมินเสร็จสิ้น</small>'}</div></div>`}).join('')}</div></section>`:'';
+  return `<div class="rcard"><a href="#cr-${esc(c.id)}~${esc(eid)}"><b>${esc(c.name)}</b></a><span class="sub">${esc(c.form?.name)} · ${th(c.due)}</span><div>${sp?chip(sp.status):''} ${hint}</div><div class="rs">${vis?`${sp.percent}% ${sp.grade?`<span class="grade">${esc(sp.grade)}</span>`:''}`:held(c)?'<small>ผลจะแสดงหลัง HR ประกาศผล</small>':'<small>ผลจะแสดงเมื่อการประเมินเสร็จสิ้น</small>'}</div></div>`}).join('')}</div></section>`:'';
  const prob=mineE.filter(emp=>evsOf(emp.id).length).map(emp=>{
   const evs=evsOf(emp.id).filter(e=>e.status!=='skipped');const tot=Math.max(1,daysTo(emp.end)-daysTo(emp.start));const done=Math.min(tot,Math.max(0,-daysTo(emp.start)));
   return `<section class="card"><h2>ทดลองงาน · ${esc(emp.position||'')}</h2><p class="sub">ทดลองงาน ${thL(emp.start)} – ${thL(emp.end)} · ${esc(EST[emp.status]||'')}</p>
@@ -1353,13 +1355,13 @@ function renderFormEdit(id){
  <section class="card"><h2>คำถามปลายเปิด</h2><p class="sub">ผู้ประเมินพิมพ์คำตอบ เช่น จุดแข็ง สิ่งที่ควรพัฒนา แผนพัฒนา</p>
  ${F.questions.map((q,i)=>`<div class="trow q"><div><label for="fq_${i}">คำถามที่ ${i+1}</label><input id="fq_${i}" value="${esc(q)}"></div><div class="mini"><button type="button" data-fa="qdel" data-i="${i}" aria-label="ลบคำถาม">ลบ</button></div></div>`).join('')}
  <div class="acts"><button class="btn ghost" type="button" data-fa="qadd">+ เพิ่มคำถาม</button></div></section>
- ${F.crit.length?`<section class="card"><h2>เกรดและเกณฑ์</h2><p class="sub">ระบบคำนวณคะแนนร้อยละ แล้วให้เกรดตามช่วงคะแนนขั้นต่ำ</p>
- ${F.grades.map((g,i)=>`<div class="trow g"><div><label for="gg_${i}">เกรด</label><input id="gg_${i}" value="${esc(g.g)}" maxlength="4"></div><div><label for="gt_${i}">ความหมาย</label><input id="gt_${i}" value="${esc(g.t)}"></div><div><label for="gm_${i}">คะแนนขั้นต่ำ (%)</label><input id="gm_${i}" type="number" min="0" max="100" value="${esc(g.min)}"></div><div class="mini"><button type="button" data-fa="gdel" data-i="${i}" aria-label="ลบเกรด" ${F.grades.length>1?'':'disabled'}>ลบ</button></div></div>`).join('')}
+ ${F.crit.length?`<section class="card"><h2>เกรดและเกณฑ์</h2><p class="sub">ระบบคำนวณคะแนนร้อยละ แล้วให้เกรดตามช่วงคะแนนขั้นต่ำ · โควตาสูงสุด = สัดส่วนคนที่ได้เกรดนั้นได้ไม่เกินกี่ % ของผู้ถูกประเมิน (เว้นว่าง = ไม่จำกัด) ระบบเตือนในหน้ารอบประเมินเมื่อเกิน</p>
+ ${F.grades.map((g,i)=>`<div class="trow g"><div><label for="gg_${i}">เกรด</label><input id="gg_${i}" value="${esc(g.g)}" maxlength="4"></div><div><label for="gt_${i}">ความหมาย</label><input id="gt_${i}" value="${esc(g.t)}"></div><div><label for="gm_${i}">คะแนนขั้นต่ำ (%)</label><input id="gm_${i}" type="number" min="0" max="100" value="${esc(g.min)}"></div><div><label for="gc_${i}">โควตาสูงสุด (%)</label><input id="gc_${i}" type="number" min="0" max="100" placeholder="ไม่จำกัด" value="${esc(g.cap??'')}"></div><div class="mini"><button type="button" data-fa="gdel" data-i="${i}" aria-label="ลบเกรด" ${F.grades.length>1?'':'disabled'}>ลบ</button></div></div>`).join('')}
  <div class="acts"><button class="btn ghost" type="button" data-fa="gadd">+ เพิ่มเกรด</button></div>
  <div class="grid2" style="margin-top:12px"><div><label for="f_pass">เกณฑ์ผ่าน (%) — เว้นว่างถ้าไม่มี</label><input id="f_pass" type="number" min="1" max="100" value="${esc(F.pass)}"></div></div></section>`:''}
  <section class="card"><h2>ผู้ประเมินและขั้นตอน</h2>
  <div class="cks">${ck('rel.sup','ผู้บังคับบัญชาประเมิน','ผลหลักของการประเมิน ใช้ผู้บังคับบัญชาในทะเบียนพนักงาน')}${ck('rel.self','พนักงานประเมินตนเอง','ต้องผูกบัญชีผู้ใช้ของพนักงานไว้ในทะเบียน')}${ck('rel.peer','เพื่อนร่วมงานประเมิน','HR หรือหัวหน้าเลือกผู้ประเมินรายคน')}${ck('rel.sub','ผู้ใต้บังคับบัญชาประเมิน','สำหรับประเมินหัวหน้างาน')}</div>
- <div class="cks" style="margin-top:12px">${ck('approve','ผลของผู้บังคับบัญชาต้องผ่านผู้อนุมัติ','AVP/VP/CEO ตามทะเบียนพนักงาน')}${ck('ack','พนักงานต้องกดรับทราบผล','')}${ck('anon','ไม่แสดงชื่อเพื่อนร่วมงาน/ลูกน้องที่ประเมิน','พนักงานและหัวหน้าเห็นเฉพาะค่าเฉลี่ย')}</div></section>
+ <div class="cks" style="margin-top:12px">${ck('approve','ผลของผู้บังคับบัญชาต้องผ่านผู้อนุมัติ','AVP/VP/CEO ตามทะเบียนพนักงาน')}${ck('ack','พนักงานต้องกดรับทราบผล','')}${ck('anon','ไม่แสดงชื่อเพื่อนร่วมงาน/ลูกน้องที่ประเมิน','พนักงานและหัวหน้าเห็นเฉพาะค่าเฉลี่ย')}${ck('calib','ปรับเทียบผลก่อนประกาศ (Calibration)','HR ตรวจสัดส่วนเกรด ปรับเกรดพร้อมเหตุผล แล้วกดประกาศผล พนักงานเห็นผลหลังประกาศ')}</div></section>
  <div class="acts"><button class="btn" type="button" data-fa="save">บันทึกแบบฟอร์ม</button><a class="btn ghost" href="#forms">ยกเลิก</a>${id!=='new'?`<button class="btn ghost" type="button" data-fa="dup">ทำสำเนา</button><button class="btn bad" type="button" data-fa="delform" style="margin-inline-start:auto">ลบแบบฟอร์ม</button>`:''}</div>`;
  fwsum();
 }
@@ -1367,7 +1369,7 @@ function fwsum(){const el=$('fwsum');if(!el||!fD)return;if(!fD.crit.length){el.t
 function readF(){if(!fD||!$('f_name'))return;const F=fD,g=i=>$(i)?.value??'';F.name=g('f_name');F.cat=g('f_cat');F.desc=g('f_desc');
  F.crit.forEach((c,i)=>{if($('ft_'+i)){c.s=g('fs_'+i);c.t=g('ft_'+i);c.d=g('fd_'+i);c.w=g('fw_'+i)===''?'':+g('fw_'+i)}});
  F.questions=F.questions.map((q,i)=>$('fq_'+i)?g('fq_'+i):q);
- F.grades.forEach((x,i)=>{if($('gg_'+i)){x.g=g('gg_'+i);x.t=g('gt_'+i);x.min=g('gm_'+i)===''?'':+g('gm_'+i)}});
+ F.grades.forEach((x,i)=>{if($('gg_'+i)){x.g=g('gg_'+i);x.t=g('gt_'+i);x.min=g('gm_'+i)===''?'':+g('gm_'+i);x.cap=g('gc_'+i)===''?'':+g('gc_'+i)}});
  if($('f_pass'))F.pass=g('f_pass')===''?'':+g('f_pass');
  document.querySelectorAll('[data-fk]').forEach(c=>{const p=c.dataset.fk.split('.');if(p.length===2)F[p[0]][p[1]]=c.checked;else F[p[0]]=c.checked})}
 async function fAct(a,i){
@@ -1393,7 +1395,8 @@ async function fAct(a,i){
   if(!RELO.some(k=>F.rel[k]))return toast('เลือกผู้ประเมินอย่างน้อย 1 กลุ่ม');
   const gr=F.grades.filter(x=>String(x.g).trim()&&x.min!=='');
   if(C.length&&gr.some(x=>!(x.min>=0&&x.min<=100)))return toast('คะแนนขั้นต่ำของเกรดต้องอยู่ระหว่าง 0–100');
-  const out={name:F.name.trim(),cat:F.cat,desc:F.desc.trim(),crit:C.map(c=>({s:c.s.trim(),t:c.t.trim(),d:c.d.trim(),w:+c.w})),questions:F.questions,grades:gr.map(x=>({g:String(x.g).trim(),t:x.t.trim(),min:+x.min})).sort((a,b)=>b.min-a.min),pass:F.pass===''?'':+F.pass,rel:{...F.rel},approve:!!F.approve,ack:!!F.ack,anon:!!F.anon,updatedAt:new Date().toISOString(),by:me};
+  if(C.length&&gr.some(x=>x.cap!==''&&x.cap!=null&&!(x.cap>=0&&x.cap<=100)))return toast('โควตาเกรดต้องอยู่ระหว่าง 0–100%');
+  const out={name:F.name.trim(),cat:F.cat,desc:F.desc.trim(),crit:C.map(c=>({s:c.s.trim(),t:c.t.trim(),d:c.d.trim(),w:+c.w})),questions:F.questions,grades:gr.map(x=>({g:String(x.g).trim(),t:x.t.trim(),min:+x.min,cap:x.cap===''||x.cap==null?'':+x.cap})).sort((a,b)=>b.min-a.min),pass:F.pass===''?'':+F.pass,rel:{...F.rel},approve:!!F.approve,ack:!!F.ack,anon:!!F.anon,calib:!!F.calib,updatedAt:new Date().toISOString(),by:me};
   const id=fDid==='new'?'f'+uid():fDid;
   try{await db.doc('forms/'+id).set(out);fD=null;toast('บันทึกแบบฟอร์มแล้ว');location.hash='forms'}catch(err){toast('บันทึกไม่สำเร็จ: '+(err?.code||'error'))}return}
  renderFormEdit(fDid);
@@ -1438,6 +1441,63 @@ async function saveCycle(){
  const c={name:g('c_name'),formId:f.id,form:fsnap,start:g('c_start'),end:g('c_end'),due:g('c_due'),status:'open',createdAt:new Date().toISOString(),by:me};
  try{const b=document.querySelector('#empForm [type=submit]');b.disabled=true;b.textContent='กำลังสร้าง…';await db.doc('cycles/'+id).set(c);const n=await makeReviews({id,...c},eids);$('dlg').close();toast(`เปิดรอบแล้ว · ส่งแบบประเมิน ${n} รายการ`);location.hash='cy-'+id}catch(err){toast('เปิดรอบไม่สำเร็จ: '+(err?.code||'error'))}
 }
+/* ---------- calibration · grade quotas · salary/bonus policy (general evaluations) ---------- */
+const held=c=>!!c?.form?.calib&&!c.published;
+const salPol=new Map();let calEdit={};
+function calLoad(c){if(salPol.has(c.id))return;salPol.set(c.id,null);
+ db.doc('hr/sal_'+c.id).get().then(async s=>{let v=s.exists?s.data():null;
+  if(!v){const prev=[...cycles.values()].filter(x=>x.id!==c.id&&x.formId===c.formId).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));for(const p of prev){const t=await db.doc('hr/sal_'+p.id).get();if(t.exists){v={...t.data(),copied:p.name};break}}}
+  salPol.set(c.id,v||{rows:{}});if(route().v==='cy')softRender()}).catch(()=>{salPol.set(c.id,{rows:{},err:true})})}
+const supDone=rs=>rs.filter(r=>r.rel==='sup'&&r.percent!=null&&!['pending','draft','returned'].includes(r.status));
+function calSection(c,rs){
+ const f=c.form;if(!f.crit?.length||!f.grades?.length)return '';calLoad(c);
+ const sr=supDone(rs).sort((a,b)=>b.percent-a.percent),N=sr.length,P=salPol.get(c.id),pol=P?.rows||{};
+ const quota=f.grades.some(g=>g.cap!==''&&g.cap!=null),lock=!!c.published,canCal=!!f.calib||quota;
+ const dist=f.grades.map(g=>{const n=sr.filter(r=>r.grade===g.g).length,p=N?Math.round(n/N*1000)/10:0,cap=g.cap===''||g.cap==null?null:+g.cap,lim=cap==null?null:Math.floor(N*cap/100);return{g,n,p,cap,lim,over:cap!=null&&N>0&&n>lim}});
+ const over=dist.filter(d=>d.over);const mx=Math.max(1,...dist.map(d=>d.n));
+ let h=`<section class="card" id="calSec"><h2>การกระจายเกรด${canCal?' และการปรับเทียบผล':''}</h2>
+ ${f.calib?`<p class="sub">${lock?`ประกาศผลแล้วเมื่อ ${ts(c.publishedAt)} โดย ${esc(nm(c.publishedBy))} · พนักงานเห็นผลของตนเองแล้ว เกรดถูกล็อก`:'รอบนี้ต้องปรับเทียบผลก่อนประกาศ · พนักงานจะยังไม่เห็นผลจนกว่า HR กด "ประกาศผล" (ผลประเมินตนเองเห็นได้ตามปกติ)'}</p>`:''}
+ <div class="scroll"><table class="dist"><thead><tr><th>เกรด</th><th>ช่วงคะแนน</th><th style="width:34%">จำนวน</th><th>สัดส่วน</th><th>โควตาสูงสุด</th></tr></thead><tbody>${dist.map(d=>`<tr><td><span class="grade">${esc(d.g.g)}</span> ${esc(d.g.t)}</td><td>≥ ${d.g.min}%</td><td><div class="tr"><i style="width:${d.n/mx*100}%"></i></div> <b>${d.n}</b></td><td>${N?d.p+'%':'-'}</td><td>${d.cap==null?'<span class="sub">ไม่จำกัด</span>':`${d.cap}% <span class="sub">(≤ ${d.lim} คน)</span> ${d.over?`<span class="chip bad">เกิน ${d.n-d.lim} คน</span>`:N?'<span class="chip done">ผ่าน</span>':''}`}</td></tr>`).join('')}</tbody></table></div>
+ <p class="sub">นับจากผลของผู้บังคับบัญชาที่ส่งแล้ว ${N} คน${N<cycStats(c.id).emps?` จากทั้งหมด ${cycStats(c.id).emps} คน`:''}</p>`;
+ if(!canCal)return h+`<p class="sub">ต้องการจำกัดสัดส่วนเกรดหรือปรับเทียบผลก่อนประกาศ ตั้งค่าได้ที่แบบฟอร์ม (โควตาเกรด และ "ปรับเทียบผลก่อนประกาศ") แล้วเปิดรอบใหม่</p></section>`+salCard(c,f,pol,P,sr);
+ if(over.length&&!lock)h+=`<p class="attwarn">เกรด ${over.map(d=>`${esc(d.g.g)} เกินโควตา ${d.n-d.lim} คน`).join(' · ')} — ปรับเกรดในตารางด้านล่างพร้อมระบุเหตุผล</p>`;
+ h+=`<h3 style="margin:16px 0 6px">ปรับเทียบเกรดรายคน</h3><p class="sub">เรียงตามคะแนนจากมากไปน้อย · เลือกเกรดใหม่แล้วระบุเหตุผล ระบบเก็บประวัติทุกครั้ง${lock?' · ประกาศผลแล้ว แก้ไขไม่ได้':''}</p>
+ ${N?`<div class="scroll"><table class="calt"><thead><tr><th>พนักงาน</th><th>คะแนน</th><th>เกรดตามคะแนน</th><th>เกรดสุดท้าย</th><th>เหตุผลการปรับ</th><th>ขึ้นเงินเดือน</th><th>โบนัส</th></tr></thead><tbody>${sr.map(r=>{const e=emps.get(r.empId),sys=gradeOf(f,r.percent)?.g||'',E=calEdit[r.id],fin=E?.g??r.grade,ch=fin!==r.grade,adj=fin!==sys;const pp=pol[fin]||{};
+  return `<tr class="${adj?'adj':''}"><td><a href="#cr-${esc(c.id)}~${esc(e.id)}"><b>${esc(e.name)}</b></a><div class="sub">${esc(e.dept)} · ${esc(e.position)}</div></td><td><b>${r.percent}%</b></td><td><span class="grade">${esc(sys)}</span></td>
+  <td><select data-calg="${esc(r.id)}" aria-label="เกรดสุดท้ายของ ${esc(e.name)}" ${lock?'disabled':''}>${f.grades.map(g=>`<option ${g.g===fin?'selected':''}>${esc(g.g)}</option>`).join('')}</select></td>
+  <td>${lock?esc(r.cal?.reason||'-'):`<input data-calw="${esc(r.id)}" value="${esc(E?.w??(r.cal&&r.grade===r.cal.to?r.cal.reason:''))}" placeholder="${adj?'จำเป็นเมื่อเกรดต่างจากคะแนน':'-'}" ${adj?'':'disabled'} aria-label="เหตุผลการปรับเกรดของ ${esc(e.name)}">`}${r.cal&&r.grade===r.cal.to?`<div class="sub">ปรับ ${esc(r.cal.from)} → ${esc(r.cal.to)} โดย ${esc(nm(r.cal.by))} · ${ts(r.cal.at)}</div>`:''}${ch?'<div class="sub" style="color:var(--warn)">ยังไม่บันทึก</div>':''}</td>
+  <td>${pp.raise!=null&&pp.raise!==''?pp.raise+'%':'-'}</td><td>${pp.bonus!=null&&pp.bonus!==''?pp.bonus+' เท่า':'-'}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="note">ยังไม่มีผลของผู้บังคับบัญชาที่ส่งแล้ว</p>'}
+ <div class="acts">${!lock&&N?`<button class="btn" type="button" data-calb="save">บันทึกการปรับเกรด</button>`:''}${f.calib&&!lock?`<button class="btn ${over.length?'ghost':''}" type="button" data-calb="pub" id="calPub">ประกาศผลให้พนักงาน</button>`:''}</div></section>`;
+ return h+salCard(c,f,pol,P,sr)}
+function salCard(c,f,pol,P,sr){
+ return `<section class="card" id="salSec"><h2>นโยบายขึ้นเงินเดือนและโบนัสตามเกรด</h2><p class="sub">เห็นเฉพาะ HR/Admin · ใช้คำนวณตารางเสนอขึ้นเงินเดือนของรอบนี้ ระบบไม่เก็บตัวเลขเงินเดือน — กรอกเงินเดือนปัจจุบันในไฟล์ Excel แล้วสูตรจะคำนวณให้${P?.copied?` · ค่าเริ่มต้นคัดลอกจากรอบ "${esc(P.copied)}" กดบันทึกเพื่อใช้กับรอบนี้`:''}</p>
+ ${P==null?'<p class="sub">กำลังโหลด…</p>':`<div class="scroll"><table class="salp"><thead><tr><th>เกรด</th><th>ขึ้นเงินเดือน (%)</th><th>โบนัส (เท่าของเงินเดือน)</th><th>จำนวนคน</th></tr></thead><tbody>${f.grades.map((g,i)=>`<tr><td><span class="grade">${esc(g.g)}</span> ${esc(g.t)}</td><td><input id="sp_r${i}" type="number" step="0.01" min="0" max="100" inputmode="decimal" value="${esc(pol[g.g]?.raise??'')}" aria-label="ขึ้นเงินเดือนเกรด ${esc(g.g)}"></td><td><input id="sp_b${i}" type="number" step="0.01" min="0" max="24" inputmode="decimal" value="${esc(pol[g.g]?.bonus??'')}" aria-label="โบนัสเกรด ${esc(g.g)}"></td><td>${sr.filter(r=>r.grade===g.g).length}</td></tr>`).join('')}</tbody></table></div>
+ ${P?.by&&!P.copied?`<p class="sub">บันทึกล่าสุด ${ts(P.updatedAt)} โดย ${esc(nm(P.by))}</p>`:''}
+ <div class="acts"><button class="btn ghost" type="button" data-calb="pol">บันทึกนโยบาย</button>${sr.length?`<button class="btn ghost" type="button" data-calb="xls">ส่งออกตารางเสนอขึ้นเงินเดือน (Excel)</button>`:''}</div>`}</section>`}
+async function calAct(a,t){const r0=route();if(r0.v!=='cy')return;const c=cycles.get(r0.id),f=c.form,rs=rvList().filter(r=>r.cycleId===c.id);
+ if(a==='save'){const now=new Date().toISOString();const todo=[];
+  for(const r of supDone(rs)){const E=calEdit[r.id];if(!E||E.g===undefined)continue;const sys=gradeOf(f,r.percent)?.g||'',fin=E.g,w=String(E.w??'').trim();
+   if(fin===r.grade&&!(fin!==sys&&w&&w!==r.cal?.reason))continue;
+   if(fin!==sys&&!w){toast(`ระบุเหตุผลที่ปรับเกรดของ ${emps.get(r.empId).name}`);document.querySelector(`[data-calw="${r.id}"]`)?.focus();return}
+   todo.push({r,fin,sys,w})}
+  if(!todo.length){toast('ไม่มีการเปลี่ยนแปลง');return}
+  t.disabled=true;try{for(const{r,fin,sys,w}of todo){const up={grade:fin,updatedAt:now,cal:fin===sys?null:{from:sys,to:fin,reason:w,by:me,at:now},log:[...(r.log||[]),{step:fin===sys?`HR คืนเกรดตามคะแนน (${fin})`:`HR ปรับเทียบเกรด ${r.grade||'-'} → ${fin}`,by:me,at:now,...(w&&fin!==sys?{note:w}:{})}]};await db.doc('reviews/'+r.id).update(up)}
+   calEdit={};toast(`บันทึกการปรับเกรดแล้ว ${todo.length} คน`)}catch(err){toast('บันทึกไม่สำเร็จ: '+(err?.code||'error'))}t.disabled=false;return}
+ if(a==='pub'){if(Object.entries(calEdit).some(([id,E])=>E.g!==undefined&&E.g!==reviews.get(id)?.grade)){toast('บันทึกการปรับเกรดก่อนประกาศผล');return}
+  const sr=supDone(rs),open_=rs.filter(r=>['pending','draft','returned','submitted'].includes(r.status)).length;const over=f.grades.filter(g=>g.cap!==''&&g.cap!=null&&sr.filter(r=>r.grade===g.g).length>Math.floor(sr.length*g.cap/100));
+  if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent=`กดอีกครั้งเพื่อยืนยันประกาศผล${open_?` (ยังส่งหรืออนุมัติไม่ครบ ${open_} แบบ)`:''}${over.length?` · เกรด ${over.map(g=>g.g).join(', ')} ยังเกินโควตา`:''}`;return}
+  t.disabled=true;t.textContent='กำลังประกาศผล…';const now=new Date().toISOString();
+  try{await db.doc('cycles/'+c.id).update({published:true,publishedAt:now,publishedBy:me,updatedAt:now});
+   const cc=cycles.get(c.id);if(cc)Object.assign(cc,{published:true});
+   for(const r of rs.filter(x=>x.rel!=='self')){const{id,...d}=r;await db.doc('reviews/'+id).set({...d,log:[...(d.log||[]),{step:'HR ประกาศผลการประเมิน',by:me,at:now}]})}
+   toast('ประกาศผลแล้ว · พนักงานเห็นผลและกดรับทราบได้')}catch(err){toast('ประกาศผลไม่สำเร็จ: '+(err?.code||'error'));t.disabled=false}return}
+ if(a==='pol'){const rows={};for(const[i,g]of f.grades.entries()){const R=$('sp_r'+i).value.trim(),B=$('sp_b'+i).value.trim();if((R!==''&&!(+R>=0&&+R<=100))||(B!==''&&!(+B>=0&&+B<=24)))return toast('ขึ้นเงินเดือน 0–100% และโบนัส 0–24 เท่า');rows[g.g]={raise:R===''?'':+R,bonus:B===''?'':+B}}
+  try{const v={rows,updatedAt:new Date().toISOString(),by:me,cycle:c.name};await db.doc('hr/sal_'+c.id).set(v);salPol.set(c.id,v);toast('บันทึกนโยบายแล้ว');softRender()}catch(err){toast('บันทึกไม่สำเร็จ: '+(err?.code||'error'))}return}
+ if(a==='xls'){const pol=salPol.get(c.id)?.rows||{};const sr=supDone(rs).sort((x,y)=>(emps.get(x.empId).dept||'').localeCompare(emps.get(y.empId).dept||'','th')||y.percent-x.percent);
+  const H=['รหัสพนักงาน','ชื่อ-นามสกุล','แผนก','ตำแหน่ง','คะแนน (%)','เกรดตามคะแนน','เกรดสุดท้าย','เหตุผลการปรับเกรด','ขึ้นเงินเดือน (%)','โบนัส (เท่า)','เงินเดือนปัจจุบัน','เงินเดือนใหม่','จำนวนเงินที่ขึ้น','โบนัส (บาท)'];
+  const rows=sr.map((r,i)=>{const e=emps.get(r.empId),n=i+2,p=pol[r.grade]||{};return[e.code,e.name,e.dept,e.position,r.percent,gradeOf(f,r.percent)?.g||'',r.grade,r.cal&&r.grade===r.cal.to?r.cal.reason:'',p.raise===''||p.raise==null?'':p.raise,p.bonus===''||p.bonus==null?'':p.bonus,'',{t:'s',v:'',f:`IF(K${n}="","",ROUND(K${n}*(1+I${n}/100),0))`},{t:'s',v:'',f:`IF(K${n}="","",L${n}-K${n})`},{t:'s',v:'',f:`IF(K${n}="","",ROUND(K${n}*J${n},0))`}]});
+  return saveXlsx(`เสนอขึ้นเงินเดือน_${c.name}.xlsx`.replace(/[\\/:*?"<>|]/g,'-'),[['เสนอขึ้นเงินเดือน',[H,...rows],[14,26,22,24,10,12,12,30,14,12,16,16,16,14]],['นโยบาย',[['เกรด','ความหมาย','ขึ้นเงินเดือน (%)','โบนัส (เท่า)'],...f.grades.map(g=>[g.g,g.t,pol[g.g]?.raise??'',pol[g.g]?.bonus??''])],[10,24,16,14]]])}
+}
 function renderCycle(id){
  const c=cycles.get(id);if(!c||!admin){$('app').innerHTML='<div class="empty">ไม่พบรอบประเมินนี้<br><br><a class="btn ghost" href="#cycles">กลับ</a></div>';return}
  const f=c.form,rs=rvList().filter(r=>r.cycleId===id);const eids=[...new Set(rs.map(r=>r.empId))];const s=cycStats(id);
@@ -1448,7 +1508,7 @@ function renderCycle(id){
  $('app').innerHTML=`<a href="#cycles" class="sub">← รอบประเมินทั้งหมด</a>
  <div class="bar" style="margin-top:8px"><div><h1>${esc(c.name)}</h1><p class="sub" style="margin:0">${esc(f.name)} · ช่วงผลงาน ${th(c.start)} – ${th(c.end)} · กำหนดส่ง ${th(c.due)}</p></div><div class="tools"><span class="chip ${c.status==='open'?'act':'done'}">${c.status==='open'?'เปิดอยู่':'ปิดแล้ว'}</span></div></div>
  <div class="kpis"><div><b>${s.emps}</b><span>พนักงานที่ถูกประเมิน</span></div><div><b>${s.done}/${s.n}</b><span>แบบประเมินที่เสร็จ</span></div><div><b>${s.late}</b><span>เลยกำหนด</span></div><div><b>${avg??'-'}</b><span>คะแนนเฉลี่ย (ผู้บังคับบัญชา)</span></div></div>
- ${f.crit?.length&&supR.length?`<section class="card"><h2>การกระจายเกรด</h2><div class="bars">${gd.map(x=>`<div class="brow"><span>${esc(x.g.g)} · ${esc(x.g.t)} (≥${x.g.min}%)</span><div class="tr"><i style="width:${x.n/mx*100}%"></i></div><b>${x.n}</b></div>`).join('')}</div></section>`:''}
+ ${calSection(c,rs)}
  <div class="acts" style="margin:8px 0 16px">${c.status==='open'?`<button class="btn ghost" type="button" id="cyAdd">+ เพิ่มพนักงาน</button>`:''}<button class="btn ghost" type="button" id="cyXls">ส่งออก Excel</button>${c.status==='open'?`<button class="btn ghost" type="button" id="cyMail">แจ้งผู้ประเมินทางอีเมล</button>`:''}${c.status==='open'?`<button class="btn ghost" type="button" id="cyClose">ปิดรอบประเมิน</button>`:`<button class="btn ghost" type="button" id="cyOpen">เปิดรอบอีกครั้ง</button>`}<button class="btn bad" type="button" id="cyDel" style="margin-inline-start:auto">ลบรอบนี้</button></div>
  <label for="cyq">ค้นหา</label><input id="cyq" value="${esc(cycQ)}" placeholder="ชื่อ รหัส แผนก" style="max-width:360px;margin-bottom:12px">
  ${list.length?`<div class="scroll"><table class="stack"><thead><tr><th>พนักงาน</th><th>ผู้ประเมิน</th><th>ผล (ผู้บังคับบัญชา)</th><th></th></tr></thead><tbody>${list.map(e=>{const mine=rs.filter(r=>r.empId===e.id).sort((a,b)=>RELO.indexOf(a.rel)-RELO.indexOf(b.rel));const sp=mine.find(r=>r.rel==='sup');
@@ -1652,6 +1712,7 @@ document.addEventListener('click',e=>{
  if(t.id==='bellBtn'){bellOpen=!bellOpen;renderBell();return}
  if(t.id==='readAll')return markRead();
  if(t.id==='bulkGo')return bulkApprove();
+ if(t.dataset.calb){calAct(t.dataset.calb,t);return}
  if(t.dataset.cal){const d=+t.dataset.cal;if(!d)cal=null;else{const x=new Date(cal.y,cal.m+d,1);cal={y:x.getFullYear(),m:x.getMonth()}}renderCalendar();return}
  if(t.dataset.ta){tplAct(t.dataset.ta,+t.dataset.i);return}
  if(t.dataset.starter){fD=clone(STARTERS[+t.dataset.starter]);fDid='new';if(location.hash==='#form-new')renderFormEdit('new');else location.hash='form-new';return}
@@ -1674,14 +1735,17 @@ document.addEventListener('click',e=>{
  if(t.dataset.pick){const k=t.dataset.pick,id=t.dataset.id;const box=document.querySelector(`[data-pk="${k}"]`);box.innerHTML=`<input type="hidden" id="pk_${k}" value="${esc(id)}"><div class="picked"><span>${esc(names[id]||'ผู้ใช้')}</span><button type="button" data-clear="${k}">เปลี่ยน</button></div>`;return}
  if(t.dataset.pdf){const r=route();if(r.v==='rv'){t.disabled=true;const o=t.textContent;t.textContent='กำลังสร้าง PDF…';makeRvPdf(r.id).finally(()=>{t.disabled=false;t.textContent=o});return}if(r.v==='ev'){t.disabled=true;const o=t.textContent;t.textContent='กำลังสร้าง PDF…';makePdf(r.id).finally(()=>{t.disabled=false;t.textContent=o})}return}
  if(t.dataset.att){attBtn(t.dataset.att,t);return}
+
  if(t.dataset.act){const r=route();if(r.v==='ev'){t.disabled=true;doAct(t.dataset.act,r.id).finally(()=>{t.disabled=false})}}
 });
 let srch=0;
 document.addEventListener('focusin',e=>{const m=e.target.id?.match(/^pq_(\w+)$/);if(m)pickerSearch(m[1],e.target.value)});
 document.addEventListener('input',e=>{
  const el=e.target;
+ if(el.id==='ivSub'||el.id==='ivBody'){inviteRender();return}
+ if(el.dataset?.calw){(calEdit[el.dataset.calw]??={}).w=el.value;return}
  const m=el.id?.match(/^pq_(\w+)$/);if(m){clearTimeout(srch);srch=setTimeout(()=>pickerSearch(m[1],el.value),200);return}
- if(route().v==='form'&&fD&&/^(f_\w+|f[stdwq]_\d+|g[gtm]_\d+)$/.test(el.id)){readF();if(/^fw_/.test(el.id))fwsum();return}
+ if(route().v==='form'&&fD&&/^(f_\w+|f[stdwq]_\d+|g[gtmc]_\d+)$/.test(el.id)){readF();if(/^fw_/.test(el.id))fwsum();return}
  if(el.id==='cyq'){cycQ=el.value;const pos=el.selectionStart;renderCycle(route().id);const f=$('cyq');f.focus();f.setSelectionRange(pos,pos);return}
  if(el.id==='xq'){filtP.q=el.value;const pos=el.selectionStart;renderPeople();const f=$('xq');f.focus();f.setSelectionRange(pos,pos);return}
  if(/^(t[cdw]_\d+|tp|tn|r[do]_\d+)$/.test(el.id)&&tplD){readTpl();if(el.id.startsWith('tw_'))wsum();return}
@@ -1691,7 +1755,6 @@ document.addEventListener('input',e=>{
  dirty=true;
  if(/^ss\d+$/.test(el.name)){draft.self[el.name.slice(2)]=+el.value;return}
  if(el.id==='selfNote'){draft.selfNote=el.value;return}
- if(el.id==='ivSub'||el.id==='ivBody'){inviteRender();return}
  if(el.id==='attWhy'){draft.attWhy=el.value;return}
  if(/^s\d+$/.test(el.name)){draft.scores[el.name.slice(1)]=+el.value;liveScore();attAdjSync();return}
  if(el.name==='dec'){draft.decision.type=el.value;document.querySelectorAll('.opt').forEach(o=>o.classList.toggle('on',o.querySelector('input[name=dec]').checked));return}
@@ -1708,6 +1771,7 @@ document.addEventListener('change',e=>{const el=e.target;
  if(el.id==='impFile'&&el.files[0])readImport(el.files[0]);
  if(el.id==='impLink'&&impRows?.master){masterPreview();return}
  if(el.id==='ivScope'){inviteRender();return}
+ if(el.dataset?.calg){const r=reviews.get(el.dataset.calg);(calEdit[el.dataset.calg]??={}).g=el.value;softRender();return}
  if(el.id==='attFile'&&el.files[0]){attImport(el.files[0]);return}
  if(route().v==='ev'&&draft&&(el.name==='dec'||/^s{1,2}\d+$/.test(el.name)||el.id==='d_ceo'))dirty=true});
 $('empForm').addEventListener('submit',e=>{e.preventDefault();const k=$('empForm').dataset.kind;if(k==='help')return;if(k==='contact')saveContact();else if(k==='dept')saveDept();else if(k==='imp')doImport();else if(k==='cycle')saveCycle();else if(k==='cyemp')saveAddEmp();else if(k==='rater')saveRater();else saveEmp()});

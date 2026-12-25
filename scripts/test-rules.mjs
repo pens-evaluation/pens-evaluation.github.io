@@ -65,6 +65,9 @@ await t('employee cannot write attendance analysis', assertFails(updateDoc(doc(a
 await t('supervisor saves EzyHR attendance analysis', assertSucceeds(updateDoc(doc(as(U.sup), 'evals/e1-r1'), { attAuto: { level: 4, S: { absent: 0 }, hist: [] }, scores: { 8: 4 } })));
 await t('HR saves attendance criteria', assertSucceeds(setDoc(doc(as(U.hr), 'config/attendance'), { days: [1, 2, 3, 4, 5], levels: { 5: { absent: 0 } } })));
 await t('supervisor cannot change attendance criteria', assertFails(setDoc(doc(as(U.sup), 'config/attendance'), { days: [1], levels: {} })));
+await t('HR saves salary policy', assertSucceeds(setDoc(doc(as(U.hr), 'hr/sal_c1'), { rows: { A: { raise: 5, bonus: 2 } } })));
+await t('employee cannot read salary policy', assertFails(getDoc(doc(as(U.emp), 'hr/sal_c1'))));
+await t('supervisor cannot read salary policy', assertFails(getDoc(doc(as(U.sup), 'hr/sal_c1'))));
 await t('employee cannot fill supervisor scores', assertFails(updateDoc(doc(as(U.emp), 'evals/e1-r1'), { scores: { 1: 5 } })));
 await t('employee submits self-assessment', assertSucceeds(updateDoc(doc(as(U.emp), 'evals/e1-r1'), { self: { scores: { 1: 4 } }, updatedAt: now, log: [] })));
 await t('approver cannot approve before submit', assertFails(updateDoc(doc(as(U.appr), 'evals/e1-r1'), { status: 'approved' })));
