@@ -57,8 +57,11 @@ for (const [a, b] of R) {
   html = html.replace(a, b);
 }
 if (/claude\.ai|บัญชี Claude/.test(html)) { console.error('build: Claude-specific text left'); process.exit(1); }
-writeFileSync('public/index.html', html);
 for (const f of ['logo.png', 'logo-full.jpg', 'pens.ico']) copyFileSync(SRC + f, 'public/' + f);
 await build({ entryPoints: ['src/shim.js'], bundle: true, format: 'iife', minify: true, target: 'es2020', outfile: 'public/fb.js', legalComments: 'none', define: { __FIREBASE_CONFIG__: JSON.stringify(FB) } });
+{ const h = (await import('node:crypto')).createHash('sha256').update(readFileSync('public/fb.js')).digest('hex').slice(0, 10);
+  if (!html.includes('<script src="fb.js"')) { console.error('build: fb.js tag not found'); process.exit(1); }
+  html = html.replace('<script src="fb.js"', `<script src="fb.js?v=${h}"`); }
+writeFileSync('public/index.html', html);
 writeFileSync('public/.nojekyll', '');
 console.log(`build ok (${ENV}) ->`, new Date().toLocaleString('th-TH'));
