@@ -528,7 +528,7 @@ function renderPeople(){
  if(filtP.s)es=es.filter(e=>e.status===filtP.s);
  es.sort((a,b)=>(b.start||'').localeCompare(a.start||''));
  const nd=Object.keys(deptCfg).length;
- $('app').innerHTML=`<div class="bar" style="margin-top:0;align-items:center"><h1 style="flex:1 1 auto">ทะเบียนพนักงานทดลองงาน</h1><div class="tools"><button class="btn" id="addEmp" type="button">+ เพิ่มพนักงาน</button><button class="btn ghost" id="impBtn" type="button">นำเข้าจาก Excel</button><button class="btn ghost" id="deptBtn" type="button">ผู้อนุมัติประจำแผนก${nd?` (${nd})`:''}</button></div></div>
+ $('app').innerHTML=`<div class="bar" style="margin-top:0;align-items:center"><h1 style="flex:1 1 auto">ทะเบียนพนักงาน</h1><div class="tools"><button class="btn" id="addEmp" type="button">+ เพิ่มพนักงาน</button><button class="btn ghost" id="impBtn" type="button">นำเข้าจาก Excel</button><button class="btn ghost" id="ivBtn" type="button">แจ้งผู้ประเมินทางอีเมล</button><button class="btn ghost" id="deptBtn" type="button">ผู้อนุมัติประจำแผนก${nd?` (${nd})`:''}</button></div></div>
  <p class="sub">เมื่อเพิ่มพนักงาน ระบบจะสร้างรอบประเมิน 60, 90 และ 119 วันให้อัตโนมัติ และใส่ผู้ประเมิน/ผู้อนุมัติตามค่าประจำแผนกถ้าเว้นว่างไว้</p>
  <div class="bar"><div><label for="xq">ค้นหา</label><input id="xq" value="${esc(filtP.q)}" placeholder="ชื่อ รหัส หรือตำแหน่ง"></div>
  <div><label for="xd">แผนก/ฝ่าย</label><select id="xd"><option value="">ทุกแผนก</option>${depts.map(d=>`<option>${esc(d)}</option>`).join('')}</select></div>
@@ -856,7 +856,7 @@ function normDate(v){
 }
 function openImport(){
  const f=$('empForm');f.dataset.kind='imp';impRows=null;
- f.innerHTML=`<h2>นำเข้าพนักงานจาก Excel</h2><p class="sub">ไฟล์ .xlsx หรือ .csv แถวแรกเป็นหัวคอลัมน์: ${COLS.map(c=>c[1]).join(', ')} · วันที่ใช้ได้ทั้ง ค.ศ. และ พ.ศ. เช่น 16/09/2569</p>
+ f.innerHTML=`<h2>นำเข้าพนักงานจาก Excel</h2><p class="sub"><b>ไฟล์ Employee Data จาก EzyHR</b> ใช้ได้ทันที — ระบบเพิ่มพนักงานใหม่ อัปเดตคนเดิม และใส่ผู้ประเมิน/ผู้อนุมัติจากรหัสผู้อนุมัติขั้นที่ 1–2 ให้ นำเข้าไฟล์ใหม่ซ้ำได้ทุกครั้งที่รายชื่อเปลี่ยน</p><p class="sub">หรือไฟล์ .xlsx/.csv ทั่วไป แถวแรกเป็นหัวคอลัมน์: ${COLS.map(c=>c[1]).join(', ')} · วันที่ใช้ได้ทั้ง ค.ศ. และ พ.ศ. เช่น 16/09/2569</p>
  <div class="drop"><label for="impFile" style="color:var(--ink);font-size:16px">เลือกไฟล์</label><input id="impFile" type="file" accept=".xlsx,.xls,.csv"></div>
  ${dl?`<button class="btn ghost" type="button" id="tplBtn">ดาวน์โหลดแม่แบบ (.xlsx)</button>`:''}
  <div id="impPrev"></div>
@@ -867,6 +867,7 @@ async function readImport(file){
  const pv=$('impPrev');pv.innerHTML='<p class="sub">กำลังอ่านไฟล์…</p>';
  try{await loadJs(XLSX_SRC);const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];
   const raw=XLSX.utils.sheet_to_json(ws,{defval:'',raw:true});
+  if(isMaster(raw)){impRows={master:true,raw};return masterPreview()}
   const codes=new Set([...emps.values()].map(e=>String(e.code).trim()));const seen=new Set();
   impRows=raw.map(r=>{const keys=Object.keys(r);const o={};COLS.forEach(([k,,al])=>{const h=keys.find(x=>al.includes(String(x).trim().toLowerCase())||al.includes(String(x).trim()));o[k]=h==null?'':r[h]});
    o.name=String(o.name).trim();o.code=String(o.code).trim();o.dept=String(o.dept).trim();o.position=String(o.position).trim();o.start=normDate(o.start);
@@ -879,10 +880,99 @@ async function readImport(file){
  }catch(e){pv.innerHTML='<p class="err">อ่านไฟล์ไม่ได้ ตรวจว่าเป็นไฟล์ Excel หรือ CSV และเชื่อมต่ออินเทอร์เน็ตอยู่</p>';impRows=null}
 }
 async function doImport(){
+ if(impRows?.master)return doMaster();
  const rows=(impRows||[]).filter(o=>!o.err);if(!rows.length)return;const b=$('impGo');b.disabled=true;let n=0;
  try{for(const o of rows){const now=new Date().toISOString();await writeEmp('e'+uid(),{name:o.name,code:o.code,dept:o.dept,position:o.position,start:o.start,end:addDays(o.start,TPL.rounds.at(-1).off),supervisorId:'',approverId:'',userId:'',status:'probation',createdAt:now,updatedAt:now});n++;b.textContent=`กำลังนำเข้า ${n}/${rows.length}`}
   $('dlg').close();toast(`นำเข้าแล้ว ${n} คน`)}catch(err){toast(`นำเข้าได้ ${n} คน แล้วหยุด: ${err?.code||'error'}`);b.disabled=false}
 }
+/* ---------- employee master import (EzyHR "Employee Data") : create + update, evaluators from approver codes ---------- */
+const MCOL={code:['รหัสพนักงาน'],name:['ชื่อ - สกุลภาษาไทย','ชื่อ-สกุลภาษาไทย','ชื่อ - นามสกุล','ชื่อ-นามสกุล'],dept:['แผนก'],position:['ตำแหน่ง'],email:['อีเมล','อีเมล์'],start:['วันที่เริ่มงาน'],sup:['รหัสผู้อนุมัติขั้นที่หนึ่ง'],app:['รหัสผู้อนุมัติขั้นที่สอง'],act:['สถานะ'],endW:['วันที่สิ้นสุดการทำงาน']};
+const isMaster=raw=>raw.length&&Object.keys(raw[0]).some(k=>String(k).trim()==='รหัสผู้อนุมัติขั้นที่หนึ่ง');
+const ckey=c=>String(c??'').trim().toUpperCase(),cdig=c=>ckey(c).replace(/^[A-Z]+/,'');
+const okMail=e=>/^[^\s@,;]+@[^\s@,;]+\.[a-z]{2,}$/i.test(e);
+function empByCode(code){const k=ckey(code);let hit=null;for(const e of emps.values()){if(ckey(e.code)===k)return e;if(!hit&&cdig(e.code)&&cdig(e.code)===cdig(k))hit=e}return hit}
+function masterPlan(raw,link){
+ const keys=Object.keys(raw[0]);const C={};for(const[k,al]of Object.entries(MCOL))C[k]=keys.find(x=>al.includes(String(x).trim()));
+ const g=(r,k)=>C[k]==null?'':String(r[C[k]]??'').trim();
+ const rows=raw.map(r=>({code:ckey(g(r,'code')),name:g(r,'name').replace(/\s+/g,' '),dept:g(r,'dept'),position:g(r,'position'),email:g(r,'email').toLowerCase(),start:normDate(C.start==null?'':r[C.start]),supC:ckey(g(r,'sup')),appC:ckey(g(r,'app')),off:/^(no|n|false|ไม่)/i.test(g(r,'act'))||!!g(r,'endW')})).filter(o=>o.code||o.name);
+ const by=new Map(rows.map(o=>[o.code,o]));const mailN={};rows.forEach(o=>{if(okMail(o.email))mailN[o.email]=(mailN[o.email]||0)+1});
+ const off=TPL.rounds.at(-1).off,cut=addDays(today(),-off),seen=new Set(),ppl=new Map(),noMail=new Map();
+ for(const o of rows){
+  o.err=!o.code?'ไม่มีรหัส':!o.name?'ไม่มีชื่อ':seen.has(o.code)?'รหัสซ้ำในไฟล์':'';seen.add(o.code);
+  let s=o.supC,a=o.appC;if(s===o.code){s=a;a=''}if(a===s||a===o.code)a='';
+  const S=by.get(s),A=by.get(a);
+  o.sup=S&&okMail(S.email)?S.email:'';o.app=A&&okMail(A.email)?A.email:'';o.supName=S?.name||'';o.appName=A?.name||'';
+  if(s&&!o.sup)noMail.set(s,S?.name||s);if(a&&!o.app)noMail.set(a,A?.name||a);
+  o.user=link&&okMail(o.email)&&mailN[o.email]===1?o.email:'';
+  o.cur=empByCode(o.code);
+  if(o.off){o.act='skip';continue}if(o.err){o.act='err';continue}
+  if(o.sup)ppl.set(o.sup,S.name);if(o.app)ppl.set(o.app,A.name);if(o.user)ppl.set(o.user,o.name);
+  if(!o.cur){if(!o.start){o.err='วันเริ่มงานไม่ถูกต้อง';o.act='err';continue}o.act='new';o.status=o.start>=cut?'probation':'regular';continue}
+  const e=o.cur,d={};
+  if(o.name&&o.name!==e.name)d.name=o.name;if(o.code!==ckey(e.code))d.code=o.code;if(o.dept&&o.dept!==e.dept)d.dept=o.dept;if(o.position&&o.position!==e.position)d.position=o.position;
+  if(o.sup&&o.sup!==e.supervisorId)d.supervisorId=o.sup;if(o.app&&o.app!==e.approverId)d.approverId=o.app;if(o.user&&o.user!==e.userId&&!e.userId)d.userId=o.user;
+  o.diff=d;o.act=Object.keys(d).length?'update':'same';
+ }
+ return{rows,ppl,noMail,cnt:k=>rows.filter(o=>o.act===k).length}
+}
+const DIFFT={name:'ชื่อ',code:'รหัส',dept:'แผนก',position:'ตำแหน่ง',supervisorId:'ผู้ประเมิน',approverId:'ผู้อนุมัติ',userId:'บัญชีพนักงาน'};
+function masterPreview(){
+ const P=impRows.plan=masterPlan(impRows.raw,$('impLink')?.checked);const pv=$('impPrev');const n=P.cnt('new'),u=P.cnt('update');
+ const np=P.rows.filter(o=>o.act==='new'&&o.status==='probation').length;
+ const show=P.rows.filter(o=>['new','update','err'].includes(o.act)).slice(0,300);
+ pv.innerHTML=`<p class="note">พบไฟล์ข้อมูลพนักงานจาก EzyHR · ระบบอ่านเฉพาะ รหัส ชื่อ แผนก ตำแหน่ง อีเมล วันเริ่มงาน และรหัสผู้อนุมัติขั้นที่ 1–2 ข้อมูลอื่นในไฟล์ (เลขบัตร บัญชีธนาคาร ที่อยู่ ฯลฯ) ไม่ถูกอ่านหรือบันทึก</p>
+ <div class="kpis" style="margin:10px 0"><div><b>${n}</b><span>เพิ่มใหม่${np?` (ทดลองงาน ${np})`:''}</span></div><div><b>${u}</b><span>อัปเดต</span></div><div><b>${P.cnt('same')}</b><span>ไม่เปลี่ยน</span></div><div><b>${P.ppl.size}</b><span>บัญชีผู้ประเมิน/ผู้ใช้</span></div></div>
+ <label class="ckl" style="margin-bottom:8px"><input type="checkbox" class="chk" id="impLink" ${$('impLink')?.checked?'checked':''}> ผูกบัญชีพนักงานที่มีอีเมล ให้ประเมินตนเองและกดรับทราบผลได้</label>
+ <p class="sub">ผู้ประเมิน = รหัสผู้อนุมัติขั้นที่ 1 · ผู้อนุมัติ = รหัสผู้อนุมัติขั้นที่ 2 · พนักงานที่เริ่มงานไม่เกิน ${TPL.rounds.at(-1).off} วันจะเป็น "ทดลองงาน" และได้รอบประเมินอัตโนมัติ คนอื่นเป็น "พนักงานประจำ" · พนักงานที่มีอยู่แล้วจะอัปเดตข้อมูลตามไฟล์ ผลการประเมินเดิมไม่เปลี่ยน · คนที่ไม่อยู่ในไฟล์ไม่ถูกลบ</p>
+ ${P.cnt('skip')?`<p class="sub">ข้าม ${P.cnt('skip')} คนที่สถานะไม่ใช้งานหรือลาออกแล้ว</p>`:''}
+ ${P.noMail.size?`<p class="attwarn">ผู้ประเมิน/ผู้อนุมัติ ${P.noMail.size} คนไม่มีอีเมลในไฟล์ จึงยังผูกให้ไม่ได้ (HR เลือกเองภายหลัง): ${[...P.noMail.values()].slice(0,12).map(esc).join(', ')}${P.noMail.size>12?' …':''}</p>`:''}
+ ${P.cnt('err')?`<p class="err">${P.cnt('err')} แถวมีปัญหาและจะถูกข้าม</p>`:''}
+ ${show.length?`<div class="scroll" style="max-height:300px"><table><thead><tr><th>รหัส</th><th>ชื่อ</th><th>แผนก</th><th>ผู้ประเมิน / ผู้อนุมัติ</th><th>ผล</th></tr></thead><tbody>${show.map(o=>`<tr><td>${esc(o.code)}</td><td>${esc(o.name)}</td><td>${esc(o.dept)}</td><td>${esc(o.supName||'-')}<div class="sub">${esc(o.appName||'-')}</div></td><td class="${o.act==='err'?'err':''}">${o.act==='err'?esc(o.err):o.act==='new'?(o.status==='probation'?'เพิ่ม · ทดลองงาน':'เพิ่ม · ประจำ'):'แก้ '+Object.keys(o.diff).map(k=>DIFFT[k]).join(', ')}</td></tr>`).join('')}</tbody></table></div>${P.rows.filter(o=>['new','update','err'].includes(o.act)).length>300?'<p class="sub">แสดง 300 แถวแรก</p>':''}`:''}`;
+ const go=n+u+(P.ppl.size?1:0);$('impGo').disabled=!go;$('impGo').textContent=n||u?`นำเข้า ${n} · อัปเดต ${u} คน`:'ตรวจและสร้างบัญชีผู้ประเมินที่ยังไม่มี';
+}
+async function pool(items,k,fn){let i=0;await Promise.all(Array.from({length:k},async()=>{while(i<items.length){const x=items[i++];await fn(x)}}))}
+async function doMaster(){
+ const P=impRows.plan;const b=$('impGo');b.disabled=true;let np=0,nn=0,nu=0;const now=()=>new Date().toISOString();
+ try{
+  const em=[...P.ppl];await pool(em,4,async([e,name])=>{const s=await db.doc('people/'+e).get();if(!s.exists){await db.doc('people/'+e).set({name:name||'',role:'user',active:true,updatedAt:now(),by:me});np++}b.textContent=`สร้างบัญชี ${np}`});
+  const work=P.rows.filter(o=>o.act==='new'||o.act==='update');let k=0;
+  await pool(work,4,async o=>{if(o.act==='new'){const t=now();await writeEmp('e'+uid(),{name:o.name,code:o.code,dept:o.dept,position:o.position,start:o.start,end:o.status==='probation'?addDays(o.start,TPL.rounds.at(-1).off):'',supervisorId:o.sup,approverId:o.app,userId:o.user,status:o.status,createdAt:t,updatedAt:t});nn++}
+   else{await db.doc('employees/'+o.cur.id).update({...o.diff,updatedAt:now()});nu++}b.textContent=`กำลังบันทึก ${++k}/${work.length}`});
+  $('dlg').close();toast(`เพิ่ม ${nn} · อัปเดต ${nu} คน · บัญชีใหม่ ${np}`);setTimeout(()=>openInvite('all'),400)
+ }catch(err){toast(`หยุดที่ เพิ่ม ${nn} · อัปเดต ${nu}: ${err?.code||'error'} — นำเข้าไฟล์เดิมซ้ำได้ ระบบจะทำต่อจากที่ค้าง`);b.disabled=false;b.textContent='ลองอีกครั้ง'}
+}
+
+/* ---------- invite evaluators by e-mail (HR sends from own mailbox; free plan has no server mail) ---------- */
+const SITE=()=>/^https?:/.test(location.href)?location.href.split('#')[0]:'https://pens-evaluation.github.io/';
+function inviteList(scope){
+ const set=new Set();
+ if(scope&&scope.startsWith('cy:')){const cid=scope.slice(3);rvList().filter(r=>r.cycleId===cid&&r.raterId&&['pending','draft','returned'].includes(r.status)).forEach(r=>set.add(r.raterId))}
+ else if(scope==='pending'){evList().forEach(v=>{const e=emps.get(v.empId);if(!e)return;if(['pending','draft','returned'].includes(v.status)&&daysTo(v.due)<=14&&e.supervisorId)set.add(e.supervisorId);if(v.status==='submitted'&&e.approverId)set.add(e.approverId)});
+  rvList().filter(r=>cycles.get(r.cycleId)?.status==='open'&&r.raterId&&['pending','draft','returned'].includes(r.status)).forEach(r=>set.add(r.raterId))}
+ else[...emps.values()].filter(ACTIVE).forEach(e=>{e.supervisorId&&set.add(e.supervisorId);e.approverId&&set.add(e.approverId)});
+ return [...set].map(x=>x.toLowerCase()).filter(okMail).sort()}
+function inviteBody(scope){const c=scope?.startsWith('cy:')?cycles.get(scope.slice(3)):null;
+ return `เรียน ผู้ประเมิน\n\nฝ่ายบุคคลขอเชิญท่านเข้าประเมินพนักงานในความดูแล${c?` สำหรับ "${c.name}" กำหนดส่งภายใน ${thL(c.due)}`:''} ผ่านระบบประเมินพนักงาน PENS\n\nเว็บไซต์: ${SITE()}\n\nเข้าใช้งานครั้งแรก\n1. กด "ตั้งรหัสผ่าน / ลงทะเบียน" แล้วกรอกอีเมลที่ได้รับข้อความนี้\n2. ตั้งรหัสผ่าน แล้วกดลิงก์ยืนยันในอีเมลที่ระบบส่งไป\n3. เข้าสู่ระบบ งานประเมินของท่านจะอยู่ที่หน้าแรก\n\nหากเข้าใช้งานไม่ได้ ติดต่อฝ่ายบุคคล\n\nขอบคุณครับ/ค่ะ\nฝ่ายบุคคล`}
+function openInvite(scope){
+ const f=$('empForm');f.dataset.kind='help';f.dataset.scope=scope||'all';const cy=scope?.startsWith('cy:');
+ f.innerHTML=`<h2>แจ้งผู้ประเมินทางอีเมล</h2><p class="sub">ระบบเตรียมรายชื่อและข้อความให้ แล้วเปิดอีเมลร่างจากกล่องอีเมลของ HR เพื่อกดส่งเอง (ผู้รับอยู่ในช่อง BCC ไม่เห็นอีเมลกันและกัน)</p>
+ ${cy?'':`<div><label for="ivScope">ส่งถึง</label><select id="ivScope"><option value="all">ผู้ประเมินและผู้อนุมัติทั้งหมดในทะเบียน</option><option value="pending">เฉพาะผู้ที่มีงานประเมินค้างอยู่ตอนนี้</option></select></div>`}
+ <div><label for="ivSub">หัวเรื่อง</label><input id="ivSub" value="${esc(cy?`เชิญประเมินพนักงาน: ${cycles.get(scope.slice(3))?.name||''}`:'เชิญเข้าใช้งานระบบประเมินพนักงาน PENS')}"></div>
+ <div><label for="ivBody">ข้อความ</label><textarea id="ivBody" rows="10">${esc(inviteBody(scope))}</textarea></div>
+ <div id="ivOut"></div>
+ <div class="acts"><button class="btn ghost" type="button" id="m_cancel">ปิด</button></div>`;
+ $('dlg').showModal();if(!cy)$('ivScope').value=scope==='pending'?'pending':'all';inviteRender();
+}
+function inviteRender(){const f=$('empForm');const sc=$('ivScope')?.value||f.dataset.scope;const L=inviteList(sc);const out=$('ivOut');if(!out)return;
+ if(!L.length){out.innerHTML='<p class="attwarn">ยังไม่มีผู้รับที่มีอีเมล ตรวจว่าใส่ผู้ประเมินให้พนักงานแล้ว</p>';return}
+ const su=$('ivSub').value,bo=$('ivBody').value,B=40,ch=[];for(let i=0;i<L.length;i+=B)ch.push(L.slice(i,i+B));
+ const gm=l=>`https://mail.google.com/mail/?view=cm&fs=1&bcc=${encodeURIComponent(l.join(','))}&su=${encodeURIComponent(su)}&body=${encodeURIComponent(bo)}`;
+ const mt=l=>`mailto:?bcc=${encodeURIComponent(l.join(','))}&subject=${encodeURIComponent(su)}&body=${encodeURIComponent(bo)}`;
+ out.innerHTML=`<p><b>${L.length}</b> คน${ch.length>1?` · แบ่งส่ง ${ch.length} ชุด ชุดละไม่เกิน ${B} คน`:''}</p>
+ ${ch.map((l,i)=>`<div class="acts" style="margin:6px 0"><a class="btn sm" target="_blank" rel="noopener" href="${esc(gm(l))}">เปิดใน Gmail${ch.length>1?` · ชุดที่ ${i+1} (${l.length})`:''}</a><a class="btn ghost sm" href="${esc(mt(l))}">โปรแกรมอีเมลในเครื่อง</a><button class="btn ghost sm" type="button" data-ivcopy="${i}">คัดลอกอีเมล</button></div>`).join('')}
+ <p class="sub">ถ้าโปรแกรมอีเมลเปิดขึ้นมาแต่รายชื่อไม่ครบ ให้กด "คัดลอกอีเมล" แล้ววางในช่อง BCC เอง</p><details><summary class="sub" style="cursor:pointer">ดูรายชื่อ</summary><p class="sub" style="word-break:break-all">${L.map(x=>`${esc(nm(x))} &lt;${esc(x)}&gt;`).join(', ')}</p></details>`;
+ out.dataset.list=JSON.stringify(ch)}
+async function inviteCopy(i){const ch=JSON.parse($('ivOut').dataset.list||'[]');const t=(ch[i]||[]).join(', ');try{await navigator.clipboard.writeText(t);toast('คัดลอกอีเมลแล้ว')}catch{const ta=document.createElement('textarea');ta.value=t;document.body.append(ta);ta.select();document.execCommand('copy');ta.remove();toast('คัดลอกอีเมลแล้ว')}}
 async function saveXlsx(name,sheets){
  if(!dl){toast('ดาวน์โหลดไม่ได้ในมุมมองนี้');return}
  try{await loadJs(XLSX_SRC);const wb=XLSX.utils.book_new();
@@ -1359,7 +1449,7 @@ function renderCycle(id){
  <div class="bar" style="margin-top:8px"><div><h1>${esc(c.name)}</h1><p class="sub" style="margin:0">${esc(f.name)} · ช่วงผลงาน ${th(c.start)} – ${th(c.end)} · กำหนดส่ง ${th(c.due)}</p></div><div class="tools"><span class="chip ${c.status==='open'?'act':'done'}">${c.status==='open'?'เปิดอยู่':'ปิดแล้ว'}</span></div></div>
  <div class="kpis"><div><b>${s.emps}</b><span>พนักงานที่ถูกประเมิน</span></div><div><b>${s.done}/${s.n}</b><span>แบบประเมินที่เสร็จ</span></div><div><b>${s.late}</b><span>เลยกำหนด</span></div><div><b>${avg??'-'}</b><span>คะแนนเฉลี่ย (ผู้บังคับบัญชา)</span></div></div>
  ${f.crit?.length&&supR.length?`<section class="card"><h2>การกระจายเกรด</h2><div class="bars">${gd.map(x=>`<div class="brow"><span>${esc(x.g.g)} · ${esc(x.g.t)} (≥${x.g.min}%)</span><div class="tr"><i style="width:${x.n/mx*100}%"></i></div><b>${x.n}</b></div>`).join('')}</div></section>`:''}
- <div class="acts" style="margin:8px 0 16px">${c.status==='open'?`<button class="btn ghost" type="button" id="cyAdd">+ เพิ่มพนักงาน</button>`:''}<button class="btn ghost" type="button" id="cyXls">ส่งออก Excel</button>${c.status==='open'?`<button class="btn ghost" type="button" id="cyClose">ปิดรอบประเมิน</button>`:`<button class="btn ghost" type="button" id="cyOpen">เปิดรอบอีกครั้ง</button>`}<button class="btn bad" type="button" id="cyDel" style="margin-inline-start:auto">ลบรอบนี้</button></div>
+ <div class="acts" style="margin:8px 0 16px">${c.status==='open'?`<button class="btn ghost" type="button" id="cyAdd">+ เพิ่มพนักงาน</button>`:''}<button class="btn ghost" type="button" id="cyXls">ส่งออก Excel</button>${c.status==='open'?`<button class="btn ghost" type="button" id="cyMail">แจ้งผู้ประเมินทางอีเมล</button>`:''}${c.status==='open'?`<button class="btn ghost" type="button" id="cyClose">ปิดรอบประเมิน</button>`:`<button class="btn ghost" type="button" id="cyOpen">เปิดรอบอีกครั้ง</button>`}<button class="btn bad" type="button" id="cyDel" style="margin-inline-start:auto">ลบรอบนี้</button></div>
  <label for="cyq">ค้นหา</label><input id="cyq" value="${esc(cycQ)}" placeholder="ชื่อ รหัส แผนก" style="max-width:360px;margin-bottom:12px">
  ${list.length?`<div class="scroll"><table class="stack"><thead><tr><th>พนักงาน</th><th>ผู้ประเมิน</th><th>ผล (ผู้บังคับบัญชา)</th><th></th></tr></thead><tbody>${list.map(e=>{const mine=rs.filter(r=>r.empId===e.id).sort((a,b)=>RELO.indexOf(a.rel)-RELO.indexOf(b.rel));const sp=mine.find(r=>r.rel==='sup');
   return `<tr><td><a href="#cr-${esc(id)}~${esc(e.id)}"><b>${esc(e.name)}</b></a><div class="sub">${esc(e.dept)} · ${esc(e.position)}</div></td><td><div class="rvl">${mine.map(r=>`<a href="#rv-${esc(r.id)}" class="rvc ${r.status==='closed'?'done':daysTo(r.due)<0?'late':''}">${esc(REL[r.rel])}: ${esc(raterName(r))} · ${esc(ST[r.status]?.[0])}</a>`).join('')}</div></td><td>${sp?.percent!=null&&!['pending','draft','returned'].includes(sp.status)?`<b>${sp.percent}%</b> ${sp.grade?`<span class="grade">${esc(sp.grade)}</span>`:''}`:'-'}</td><td>${c.status==='open'&&(f.rel?.peer||f.rel?.sub)?`<button class="btn ghost sm" type="button" data-addr="${esc(e.id)}">+ ผู้ประเมิน</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">ยังไม่มีพนักงานในรอบนี้</div>'}`;
@@ -1567,10 +1657,12 @@ document.addEventListener('click',e=>{
  if(t.dataset.starter){fD=clone(STARTERS[+t.dataset.starter]);fDid='new';if(location.hash==='#form-new')renderFormEdit('new');else location.hash='form-new';return}
  if(t.dataset.fa){fAct(t.dataset.fa,+t.dataset.i);return}
  if(t.id==='newCycle')return openCycle();
- {const r=route();if(r.v==='cy'){if(t.id==='cyAdd')return openAddEmp(r.id);if(t.id==='cyXls'){t.disabled=true;Promise.resolve(cycXls(r.id)).finally(()=>t.disabled=false);return}if(t.id==='cyClose')return cycSet(r.id,'closed');if(t.id==='cyOpen')return cycSet(r.id,'open');if(t.id==='cyDel')return cycDel(r.id);if(t.dataset.addr)return openAddRater(r.id,t.dataset.addr)}}
+ {const r=route();if(r.v==='cy'){if(t.id==='cyAdd')return openAddEmp(r.id);if(t.id==='cyMail')return openInvite('cy:'+r.id);if(t.id==='cyXls'){t.disabled=true;Promise.resolve(cycXls(r.id)).finally(()=>t.disabled=false);return}if(t.id==='cyClose')return cycSet(r.id,'closed');if(t.id==='cyOpen')return cycSet(r.id,'open');if(t.id==='cyDel')return cycDel(r.id);if(t.dataset.addr)return openAddRater(r.id,t.dataset.addr)}}
  if(t.dataset.ract){const r=route();if(r.v==='rv'){t.disabled=true;rvAct(t.dataset.ract,r.id).finally(()=>{t.disabled=false})}return}
  if(t.id==='addEmp')return openEmp();
  if(t.id==='impBtn')return openImport();
+ if(t.id==='ivBtn')return openInvite('all');
+ if(t.dataset.ivcopy!=null)return inviteCopy(+t.dataset.ivcopy);
  if(t.id==='deptBtn')return openDept();
  if(t.id==='tplBtn')return downloadTemplate();
  if(t.id==='xlsBtn'){t.disabled=true;Promise.resolve(exportExcel()).finally(()=>t.disabled=false);return}
@@ -1599,6 +1691,7 @@ document.addEventListener('input',e=>{
  dirty=true;
  if(/^ss\d+$/.test(el.name)){draft.self[el.name.slice(2)]=+el.value;return}
  if(el.id==='selfNote'){draft.selfNote=el.value;return}
+ if(el.id==='ivSub'||el.id==='ivBody'){inviteRender();return}
  if(el.id==='attWhy'){draft.attWhy=el.value;return}
  if(/^s\d+$/.test(el.name)){draft.scores[el.name.slice(1)]=+el.value;liveScore();attAdjSync();return}
  if(el.name==='dec'){draft.decision.type=el.value;document.querySelectorAll('.opt').forEach(o=>o.classList.toggle('on',o.querySelector('input[name=dec]').checked));return}
@@ -1613,6 +1706,8 @@ document.addEventListener('change',e=>{const el=e.target;
  if(el.id==='xd'){filtP.d=el.value;renderPeople()}if(el.id==='xs'){filtP.s=el.value;renderPeople()}
  if(el.id==='ry'){rep.y=el.value;renderReports()}if(el.id==='rd'){rep.d=el.value;renderReports()}
  if(el.id==='impFile'&&el.files[0])readImport(el.files[0]);
+ if(el.id==='impLink'&&impRows?.master){masterPreview();return}
+ if(el.id==='ivScope'){inviteRender();return}
  if(el.id==='attFile'&&el.files[0]){attImport(el.files[0]);return}
  if(route().v==='ev'&&draft&&(el.name==='dec'||/^s{1,2}\d+$/.test(el.name)||el.id==='d_ceo'))dirty=true});
 $('empForm').addEventListener('submit',e=>{e.preventDefault();const k=$('empForm').dataset.kind;if(k==='help')return;if(k==='contact')saveContact();else if(k==='dept')saveDept();else if(k==='imp')doImport();else if(k==='cycle')saveCycle();else if(k==='cyemp')saveAddEmp();else if(k==='rater')saveRater();else saveEmp()});
