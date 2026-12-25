@@ -502,7 +502,7 @@ function renderMy(){
 /* ---------- overview ---------- */
 const STG={wait:'ยังไม่ถึงกำหนด',due:'รอประเมิน',some:'ประเมินแล้วบางรอบ',hr:'รอ HR ดำเนินการ',done:'สำเร็จ'};
 function stageOf(e){if(e.status!=='probation')return 'done';const v=evsOf(e.id).filter(x=>x.status!=='skipped');if(!v.length)return 'wait';const open=v.filter(x=>x.status!=='closed');
- if(!open.length)return 'hr';if(open.some(x=>x.status!=='pending'||daysTo(x.due)<=14||x.early))return 'due';return v.some(x=>x.status==='closed')?'some':'wait'}
+ if(!open.length||open.some(x=>x.status==='acknowledged'))return 'hr';if(open.some(x=>x.status!=='pending'||daysTo(x.due)<=14||x.early))return 'due';return v.some(x=>x.status==='closed')?'some':'wait'}
 function renderOverview(){
  const all=evList();const es=[...emps.values()];
  const prob=es.filter(e=>e.status==='probation').length;
@@ -585,7 +585,7 @@ async function writeEmp(eid,data){
  await db.doc('employees/'+eid).set(data);
  if(data.status==='probation')for(const r of TPL.rounds){const evId=eid+'-r'+r.n;const due=addDays(data.start,r.off);const ex=evals.get(evId);
   if(!ex&&!(data.delR||[]).includes(r.n))await db.doc('evals/'+evId).set({empId:eid,round:r.n,due,status:'pending',tpl:TPL,scores:{},comments:['','','','',''],att:{},decision:{},log:[],updatedAt:new Date().toISOString()});
-  else if(ex.due!==due&&['pending','draft'].includes(ex.status))await db.doc('evals/'+evId).update({due})}
+  else if(ex&&ex.due!==due&&['pending','draft'].includes(ex.status))await db.doc('evals/'+evId).update({due})}
 }
 async function saveEmp(){
  const f=$('empForm');const id=f.dataset.id;const v=k=>$(k)?.value.trim()||'';
@@ -601,7 +601,7 @@ async function saveEmp(){
 }
 async function delEmp(id){
  const b=$('m_del');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='กดอีกครั้งเพื่อยืนยันการลบ (ลบรอบประเมินทั้งหมด)';return}
- try{for(const o of evsOf(id)){if(o.payBy)await db.doc(`pay/${o.payBy}/ev/${o.id}`).delete().catch(()=>{});await db.doc('evals/'+o.id).delete()}for(const r of [...reviews.values()].filter(r=>r.empId===id))await db.doc('reviews/'+r.id).delete();await db.doc('employees/'+id).delete();$('dlg').close();toast('ลบแล้ว')}catch(err){toast('ลบไม่สำเร็จ: '+(err?.code||'error'))}
+ try{for(const f of [...fbs.values()].filter(f=>f.empId===id))await db.doc('fb/'+f.id).delete().catch(()=>{});for(const o of evsOf(id)){if(o.payBy)await db.doc(`pay/${o.payBy}/ev/${o.id}`).delete().catch(()=>{});await db.doc('evals/'+o.id).delete()}for(const r of [...reviews.values()].filter(r=>r.empId===id))await db.doc('reviews/'+r.id).delete();await db.doc('employees/'+id).delete();$('dlg').close();toast('ลบแล้ว')}catch(err){toast('ลบไม่สำเร็จ: '+(err?.code||'error'))}
 }
 
 /* ---------- evaluation form ---------- */
@@ -620,7 +620,7 @@ function renderEval(id){
  const p=pct(draft.scores);const ok=p.v>=PASS;
  const dis=editScores?'':'disabled';
  const sib=evsOf(emp.id);
- const fbCards=(isEmp&&!isSup&&!isHR?orgCard(ev):'')+((isSup||isApp||isHR)?fbPeerCard(ev,emp,(isSup||isHR)&&!['closed','skipped'].includes(ev.status))+(isHR?orgView(ev):''):'');
+ const fbCards=(isEmp&&!isSup&&!isHR?orgCard(ev):'')+((isSup||isApp||isHR)?fbPeerCard(ev,emp,(isSup||isHR)&&!['closed','skipped'].includes(ev.status),isHR)+(isHR?orgView(ev):''):'');
  const hide=isEmp&&!isSup&&!isHR&&!['approved','acknowledged','closed'].includes(ev.status);
  const canSelf=isEmp&&['pending','draft','returned'].includes(ev.status)&&!ev.self?.at;
  const seeSelf=ev.self?.at&&(isEmp||isSup||isHR||isApp);
@@ -815,14 +815,15 @@ const OFQ=['งานที่ได้รับตรงกับที่ไ�
 const fbs=new Map();
 const fbOf=evId=>[...fbs.values()].filter(f=>f.evId===evId);
 const fbTodo=()=>[...fbs.values()].filter(f=>f.kind==='peer'&&f.peer===me&&f.status==='pending');
+async function fbDrop(evIds){for(const f of [...fbs.values()].filter(f=>f.kind==='peer'&&f.status==='pending'&&evIds.includes(f.evId)))await db.doc('fb/'+f.id).delete().catch(()=>{})}
 const favg=a=>a.length?(Math.round(a.reduce((x,y)=>x+y,0)/a.length*10)/10).toFixed(1):'-';
 const RLBL={1:'ต้องปรับปรุงมาก',2:'ควรปรับปรุง',3:'พอใช้',4:'ดี',5:'ดีมาก'};
 function rateRows(pfx,Q,v,ro){return `<div class="rateq">${Q.map((q,i)=>`<fieldset class="rate"><legend>${i+1}. ${esc(q)}</legend><div>${[1,2,3,4,5].map(n=>`<label title="${RLBL[n]}"><input type="radio" name="${pfx}${i+1}" value="${n}" ${+v?.[i+1]===n?'checked':''} ${ro?'disabled':''}><span>${n}</span></label>`).join('')}</div></fieldset>`).join('')}<p class="sub">1 = ต้องปรับปรุงมาก · 2 = ควรปรับปรุง · 3 = พอใช้ · 4 = ดี · 5 = ดีมาก</p></div>`}
 function rateRead(pfx,Q){const sc={};Q.forEach((q,i)=>{const r=document.querySelector(`input[name="${pfx}${i+1}"]:checked`);if(r)sc[i+1]=+r.value});return sc}
 function fbSummary(Q,done){return `<table class="dist"><tbody>${Q.map((q,i)=>`<tr><td>${esc(q)}</td><td style="white-space:nowrap"><b>${favg(done.map(f=>+f.scores?.[i+1]).filter(Boolean))}</b> / 5</td></tr>`).join('')}</tbody></table>${done.filter(f=>f.note).map(f=>`<p class="note" style="margin-top:8px">“${esc(f.note)}”</p>`).join('')}`}
-function fbPeerCard(ev,emp,canAdd){const ps=fbOf(ev.id).filter(f=>f.kind==='peer');const done=ps.filter(f=>f.status==='done');
+function fbPeerCard(ev,emp,canAdd,canCancel){canCancel=canCancel||canAdd;const ps=fbOf(ev.id).filter(f=>f.kind==='peer');const done=ps.filter(f=>f.status==='done');
  return `<section class="card" id="fbCard"><h2>ความคิดเห็นจากเพื่อนร่วมงาน</h2><p class="sub">ใช้ประกอบการประเมิน · เห็นเฉพาะ HR ผู้บังคับบัญชา และผู้อนุมัติ พนักงานไม่เห็น</p>
- ${ps.length?`<div class="scroll"><table class="stack"><thead><tr><th>เพื่อนร่วมงาน</th><th>สถานะ</th><th></th></tr></thead><tbody>${ps.map(f=>`<tr><td>${esc(nm(f.peer))}<div class="sub">${esc(f.peer)}</div></td><td>${f.status==='done'?`<span class="chip act">ส่งแล้ว</span><div class="sub">${ts(f.at)}</div>`:'<span class="chip">รอตอบ</span>'}</td><td>${canAdd&&f.status==='pending'?`<button class="btn ghost" type="button" data-fbdel="${esc(f.id)}">ยกเลิกคำขอ</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">ยังไม่ได้ขอความคิดเห็นจากเพื่อนร่วมงาน</p>'}
+ ${ps.length?`<div class="scroll"><table class="stack"><thead><tr><th>เพื่อนร่วมงาน</th><th>สถานะ</th><th></th></tr></thead><tbody>${ps.map(f=>`<tr><td>${esc(nm(f.peer))}<div class="sub">${esc(f.peer)}</div></td><td>${f.status==='done'?`<span class="chip act">ส่งแล้ว</span><div class="sub">${ts(f.at)}</div>`:'<span class="chip">รอตอบ</span>'}</td><td>${canCancel&&f.status==='pending'?`<button class="btn ghost" type="button" data-fbdel="${esc(f.id)}">ยกเลิกคำขอ</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">ยังไม่ได้ขอความคิดเห็นจากเพื่อนร่วมงาน</p>'}
  ${done.length?`<h3 style="margin:16px 0 8px">สรุปคะแนนเฉลี่ย (${done.length} คน)</h3>${fbSummary(PFQ,done)}`:''}
  ${canAdd?`<div class="arw" style="margin-top:14px;align-items:flex-end">${pickerHTML('fbp','ขอความคิดเห็นจาก (ต้องมีบัญชีในระบบ)','')}<button class="btn ghost" type="button" data-fbadd="${esc(ev.id)}">ส่งคำขอ</button></div><p class="sub">ผู้ถูกขอจะเห็นงาน "ร่วมให้ความคิดเห็น" ในหน้าแรกเมื่อเข้าสู่ระบบ</p>`:''}</section>`}
 function orgCard(ev){const f=fbs.get(ev.id+'~o');
@@ -840,7 +841,7 @@ async function fbAct(t){
    return toast(`ส่งคำขอให้ ${names[peer]||peer} แล้ว · แจ้งให้เข้าระบบที่ ${SITE()}`)}
   if(t.dataset.fbdel){await db.doc('fb/'+t.dataset.fbdel).delete();return toast('ยกเลิกคำขอแล้ว')}
   if(t.dataset.fbsend==='org'){const ev=evals.get(t.dataset.id);const sc=rateRead('of_',OFQ);if(Object.keys(sc).length<OFQ.length)return toast(`ตอบให้ครบทั้ง ${OFQ.length} ข้อ`);
-   await db.doc(`fb/${ev.id}~o`).set({kind:'org',evId:ev.id,empId:ev.empId,round:ev.round,by:me,scores:sc,note:$('ofNote')?.value.trim()||'',at:now,access:[me]});dirty=false;return toast('ส่งความคิดเห็นต่อองค์กรแล้ว ขอบคุณครับ/ค่ะ')}
+   await db.doc(`fb/${ev.id}~o`).set({kind:'org',evId:ev.id,empId:ev.empId,round:ev.round,by:me,scores:sc,note:$('ofNote')?.value.trim()||'',at:now,access:[me]});fbs.set(`${ev.id}~o`,{id:`${ev.id}~o`,kind:'org',evId:ev.id,at:now});const oc=$('orgCard');if(oc)oc.outerHTML=orgCard(ev);return toast('ส่งความคิดเห็นต่อองค์กรแล้ว ขอบคุณครับ/ค่ะ')}
   if(t.dataset.fbsend==='peer'){const id=t.dataset.id;const sc=rateRead('pf_',PFQ);if(Object.keys(sc).length<PFQ.length)return toast(`ให้คะแนนให้ครบทั้ง ${PFQ.length} ข้อ`);
    await db.doc('fb/'+id).update({scores:sc,note:$('pfNote')?.value.trim()||'',status:'done',at:now});const f=fbs.get(id);if(f)Object.assign(f,{scores:sc,status:'done',at:now});toast('ส่งความคิดเห็นแล้ว ขอบคุณครับ/ค่ะ');location.hash='my'}
  }catch(err){toast('ไม่สำเร็จ: '+(err?.code==='permission-denied'||err?.code==='invalid_argument'?'ไม่มีสิทธิ์ (ตรวจว่าผู้ถูกขอมีบัญชีในระบบ)':err?.code||'error'))}
@@ -872,9 +873,9 @@ async function doAct(act,id){
  else if(act==='ack'){up={status:'acknowledged',updatedAt:now};log.push({step:'พนักงานรับทราบผลการประเมิน',by:me,at:now});msg='รับทราบแล้ว'}
  else if(act==='ackhr'){up={status:'acknowledged',updatedAt:now};log.push({step:'HR บันทึกว่าพนักงานรับทราบ (ลงนามในเอกสาร)',by:me,at:now});msg='บันทึกแล้ว'}
  else if(act==='delround'){const b=document.querySelector('[data-act="delround"]');if(b&&!b.dataset.ok){b.dataset.ok='1';b.textContent=`กดอีกครั้งเพื่อยืนยันลบครั้งที่ ${ev.round}${ev.status!=='pending'?' (คะแนนที่บันทึกไว้จะหายด้วย)':''}`;setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='ลบรอบประเมินนี้'}},5000);return}
-  try{for(const f of fbOf(id))await db.doc('fb/'+f.id).delete();if(ev.payBy)await db.doc(`pay/${ev.payBy}/ev/${id}`).delete().catch(()=>{});await db.doc('evals/'+id).delete();if(ev.round<=TPL.rounds.length)await db.doc('employees/'+emp.id).update({delR:[...new Set([...(emp.delR||[]),ev.round])],updatedAt:now});dirty=false;draft=null;toast(`ลบการประเมินครั้งที่ ${ev.round} แล้ว`);location.hash='emp-'+emp.id}catch(err){toast('ลบไม่สำเร็จ: '+(err?.code||'error'))}return}
+  try{for(const f of fbOf(id))await db.doc('fb/'+f.id).delete();if(ev.payBy)await db.doc(`pay/${ev.payBy}/ev/${id}`).delete().catch(()=>{});await db.doc('evals/'+id).delete();if(!ev.extra)await db.doc('employees/'+emp.id).update({delR:[...new Set([...(emp.delR||[]),ev.round])],updatedAt:now});dirty=false;draft=null;toast(`ลบการประเมินครั้งที่ ${ev.round} แล้ว`);location.hash='emp-'+emp.id}catch(err){toast('ลบไม่สำเร็จ: '+(err?.code||'error'))}return}
  else if(act==='early'){up={early:true,updatedAt:now};log.push({step:'HR เปิดให้ประเมินก่อนกำหนด',by:me,at:now});msg='เปิดให้ผู้ประเมินและพนักงานเห็นงานแล้ว'}
- else if(act==='addround'){const due=$('arDue')?.value;if(!due)return toast('ระบุวันครบกำหนดของรอบเพิ่ม');try{const n=await mkRound(emp,ev,due,'HR เพิ่มรอบประเมินนอกแผน');dirty=false;draft=null;toast(`เพิ่มการประเมินครั้งที่ ${n} แล้ว · ครบกำหนด ${th(due)}`);render()}catch(err){toast('ไม่สำเร็จ: '+(err?.code||'error'))}return}
+ else if(act==='addround'){const due=$('arDue')?.value;if(!due)return toast('ระบุวันครบกำหนดของรอบเพิ่ม');{const last=evsOf(emp.id).filter(o=>o.status!=='skipped').map(o=>o.due).sort().at(-1);if(last&&due<=last)return toast(`วันครบกำหนดต้องอยู่หลังรอบล่าสุด (${th(last)})`)}try{const n=await mkRound(emp,ev,due,'HR เพิ่มรอบประเมินนอกแผน');dirty=false;draft=null;toast(`เพิ่มการประเมินครั้งที่ ${n} แล้ว · ครบกำหนด ${th(due)}`);render()}catch(err){toast('ไม่สำเร็จ: '+(err?.code||'error'))}return}
  else if(act==='close'){if(ev.decision?.type==='pass'&&TPL.strict){const lag=evsOf(emp.id).filter(o=>o.round<ev.round&&!['closed','skipped'].includes(o.status));if(lag.length)return toast(`ยังปิดรอบไม่ได้: ต้องปิดการประเมินครั้งที่ ${lag.map(o=>o.round).join(', ')} ให้เสร็จก่อนบรรจุ`)}up={status:'closed',att:draft.att,updatedAt:now};log.push({step:'HR รับทราบและปิดรอบ',by:me,at:now});msg='ปิดรอบประเมินแล้ว'}
  else if(act==='self'){if(CRIT.some((c,i)=>!draft.self[i+1]))return toast(`ให้คะแนนตนเองให้ครบทั้ง ${CRIT.length} ข้อ`);up={self:{scores:draft.self,note:$('selfNote')?.value.trim()||'',at:now,by:me},updatedAt:now};log.push({step:'พนักงานประเมินตนเอง',by:me,at:now});msg='ส่งการประเมินตนเองแล้ว'}
  else if(act==='saveatt'){up={att:draft.att,updatedAt:now};msg='บันทึกสถิติการมาทำงานแล้ว'}
@@ -882,10 +883,10 @@ async function doAct(act,id){
  try{
   if((act==='save'||act==='submit')&&payDirty){const pv={base:draft.pay.base,raise:draft.pay.raise,total:(+draft.pay.base||0)+(+draft.pay.raise||0),effective:draft.pay.effective,at:now};await db.doc(`pay/${me}/ev/${id}`).set(pv);pays.set(id,pv);up.payBy=me}
   await db.doc('evals/'+id).update(up);
-  if(act==='close'){const t=ev.decision?.type;
+  if(act==='close'){await fbDrop([ev.id]);const t=ev.decision?.type;
    if(t==='pass'||t==='fail'){await db.doc('employees/'+emp.id).update({status:t==='pass'?'passed':'failed',updatedAt:now});
-    for(const o of evsOf(emp.id)){if(o.round>ev.round&&['pending','draft','returned'].includes(o.status))await db.doc('evals/'+o.id).update({status:'skipped',updatedAt:now})}}
-   else if(t==='extend'&&ev.decision.next){const nx=evals.get(emp.id+'-r'+(ev.round+1));if(nx&&['pending','draft'].includes(nx.status))await db.doc('evals/'+nx.id).update({due:ev.decision.next});else if(!nx){const n=await mkRound(emp,ev,ev.decision.next,'สร้างรอบประเมินเพิ่มตามข้อเสนอให้ทดลองงานต่อ');msg+=` · สร้างการประเมินครั้งที่ ${n} แล้ว`}}}
+    for(const o of evsOf(emp.id)){if(o.round>ev.round&&['pending','draft','returned'].includes(o.status)){await db.doc('evals/'+o.id).update({status:'skipped',updatedAt:now});await fbDrop([o.id])}}}
+   else if(t==='extend'&&ev.decision.next){const nx=evsOf(emp.id).filter(o=>o.round>ev.round&&o.status!=='skipped').sort((a,b)=>a.round-b.round)[0];if(nx&&['pending','draft'].includes(nx.status))await db.doc('evals/'+nx.id).update({due:ev.decision.next});else if(!nx){const n=await mkRound(emp,ev,ev.decision.next,'สร้างรอบประเมินเพิ่มตามข้อเสนอให้ทดลองงานต่อ');msg+=` · สร้างการประเมินครั้งที่ ${n} แล้ว`}}}
   dirty=false;payDirty=false;draft=null;toast(msg);render();
  }catch(err){toast('ไม่สำเร็จ: '+(err?.code==='invalid_argument'?'คุณไม่มีสิทธิ์บันทึก':err?.code||'error'))}
 }
@@ -1510,11 +1511,11 @@ async function saveCycle(){
 }
 /* ---------- calibration · grade quotas · salary/bonus policy (general evaluations) ---------- */
 const held=c=>!!c?.form?.calib&&!c.published;
-const salPol=new Map();let calEdit={};
+const salPol=new Map(),salEdit={};let calEdit={};
 function calLoad(c){if(salPol.has(c.id))return;salPol.set(c.id,null);
  db.doc('hr/sal_'+c.id).get().then(async s=>{let v=s.exists?s.data():null;
   if(!v){const prev=[...cycles.values()].filter(x=>x.id!==c.id&&x.formId===c.formId).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));for(const p of prev){const t=await db.doc('hr/sal_'+p.id).get();if(t.exists){v={...t.data(),copied:p.name};break}}}
-  salPol.set(c.id,v||{rows:{}});if(route().v==='cy')softRender()}).catch(()=>{salPol.set(c.id,{rows:{},err:true})})}
+  salPol.set(c.id,v||{rows:{}});if(route().v==='cy')softRender()}).catch(()=>{salPol.set(c.id,{rows:{},err:true});if(route().v==='cy')softRender()})}
 const supDone=rs=>rs.filter(r=>r.rel==='sup'&&r.percent!=null&&!['pending','draft','returned'].includes(r.status));
 function calSection(c,rs){
  const f=c.form;if(!f.crit?.length||!f.grades?.length)return '';calLoad(c);
@@ -1534,16 +1535,17 @@ function calSection(c,rs){
   <td><select data-calg="${esc(r.id)}" aria-label="เกรดสุดท้ายของ ${esc(e.name)}" ${lock?'disabled':''}>${f.grades.map(g=>`<option ${g.g===fin?'selected':''}>${esc(g.g)}</option>`).join('')}</select></td>
   <td>${lock?esc(r.cal?.reason||'-'):`<input data-calw="${esc(r.id)}" value="${esc(E?.w??(r.cal&&r.grade===r.cal.to?r.cal.reason:''))}" placeholder="${adj?'จำเป็นเมื่อเกรดต่างจากคะแนน':'-'}" ${adj?'':'disabled'} aria-label="เหตุผลการปรับเกรดของ ${esc(e.name)}">`}${r.cal&&r.grade===r.cal.to?`<div class="sub">ปรับ ${esc(r.cal.from)} → ${esc(r.cal.to)} โดย ${esc(nm(r.cal.by))} · ${ts(r.cal.at)}</div>`:''}${ch?'<div class="sub" style="color:var(--warn)">ยังไม่บันทึก</div>':''}</td>
   <td>${pp.raise!=null&&pp.raise!==''?pp.raise+'%':'-'}</td><td>${pp.bonus!=null&&pp.bonus!==''?pp.bonus+' เท่า':'-'}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="note">ยังไม่มีผลของผู้บังคับบัญชาที่ส่งแล้ว</p>'}
- <div class="acts">${!lock&&N?`<button class="btn" type="button" data-calb="save">บันทึกการปรับเกรด</button>`:''}${f.calib&&!lock?`<button class="btn ${over.length?'ghost':''}" type="button" data-calb="pub" id="calPub">ประกาศผลให้พนักงาน</button>`:''}</div></section>`;
+ <div class="acts">${!lock&&N?`<button class="btn" type="button" data-calb="save">บันทึกการปรับเกรด</button>`:''}${f.calib&&!lock?`<button class="btn ${over.length?'ghost':''}" type="button" data-calb="pub" id="calPub">ประกาศผลให้พนักงาน</button>`:''}${f.calib&&lock?`<button class="btn ghost" type="button" data-calb="sync" title="ใช้เมื่อพนักงานบางคนยังไม่เห็นผลหลังประกาศ">ซิงก์สิทธิ์การเห็นผลอีกครั้ง</button>`:''}</div></section>`;
  return h+salCard(c,f,pol,P,sr)}
 function salCard(c,f,pol,P,sr){
  return `<section class="card" id="salSec"><h2>นโยบายขึ้นเงินเดือนและโบนัสตามเกรด</h2><p class="sub">เห็นเฉพาะ HR/Admin · ใช้คำนวณตารางเสนอขึ้นเงินเดือนของรอบนี้ ระบบไม่เก็บตัวเลขเงินเดือน — กรอกเงินเดือนปัจจุบันในไฟล์ Excel แล้วสูตรจะคำนวณให้${P?.copied?` · ค่าเริ่มต้นคัดลอกจากรอบ "${esc(P.copied)}" กดบันทึกเพื่อใช้กับรอบนี้`:''}</p>
- ${P==null?'<p class="sub">กำลังโหลด…</p>':`<div class="scroll"><table class="salp"><thead><tr><th>เกรด</th><th>ขึ้นเงินเดือน (%)</th><th>โบนัส (เท่าของเงินเดือน)</th><th>จำนวนคน</th></tr></thead><tbody>${f.grades.map((g,i)=>`<tr><td><span class="grade">${esc(g.g)}</span> ${esc(g.t)}</td><td><input id="sp_r${i}" type="number" step="0.01" min="0" max="100" inputmode="decimal" value="${esc(pol[g.g]?.raise??'')}" aria-label="ขึ้นเงินเดือนเกรด ${esc(g.g)}"></td><td><input id="sp_b${i}" type="number" step="0.01" min="0" max="24" inputmode="decimal" value="${esc(pol[g.g]?.bonus??'')}" aria-label="โบนัสเกรด ${esc(g.g)}"></td><td>${sr.filter(r=>r.grade===g.g).length}</td></tr>`).join('')}</tbody></table></div>
+ ${P==null?'<p class="sub">กำลังโหลด…</p>':`<div class="scroll"><table class="salp"><thead><tr><th>เกรด</th><th>ขึ้นเงินเดือน (%)</th><th>โบนัส (เท่าของเงินเดือน)</th><th>จำนวนคน</th></tr></thead><tbody>${f.grades.map((g,i)=>`<tr><td><span class="grade">${esc(g.g)}</span> ${esc(g.t)}</td><td><input id="sp_r${i}" type="number" step="0.01" min="0" max="100" inputmode="decimal" value="${esc(salEdit[c.id+'r'+i]??pol[g.g]?.raise??'')}" aria-label="ขึ้นเงินเดือนเกรด ${esc(g.g)}"></td><td><input id="sp_b${i}" type="number" step="0.01" min="0" max="24" inputmode="decimal" value="${esc(salEdit[c.id+'b'+i]??pol[g.g]?.bonus??'')}" aria-label="โบนัสเกรด ${esc(g.g)}"></td><td>${sr.filter(r=>r.grade===g.g).length}</td></tr>`).join('')}</tbody></table></div>
  ${P?.by&&!P.copied?`<p class="sub">บันทึกล่าสุด ${ts(P.updatedAt)} โดย ${esc(nm(P.by))}</p>`:''}
  <div class="acts"><button class="btn ghost" type="button" data-calb="pol">บันทึกนโยบาย</button>${sr.length?`<button class="btn ghost" type="button" data-calb="xls">ส่งออกตารางเสนอขึ้นเงินเดือน (Excel)</button>`:''}</div>`}</section>`}
+async function calSync(rs,entry){for(const r of rs.filter(x=>x.rel!=='self')){const sn=await db.doc('reviews/'+r.id).get();if(!sn.exists)continue;const d=sn.data();await db.doc('reviews/'+r.id).set(entry?{...d,log:[...(d.log||[]),entry]}:d)}}
 async function calAct(a,t){const r0=route();if(r0.v!=='cy')return;const c=cycles.get(r0.id),f=c.form,rs=rvList().filter(r=>r.cycleId===c.id);
  if(a==='save'){const now=new Date().toISOString();const todo=[];
-  for(const r of supDone(rs)){const E=calEdit[r.id];if(!E||E.g===undefined)continue;const sys=gradeOf(f,r.percent)?.g||'',fin=E.g,w=String(E.w??'').trim();
+  for(const r of supDone(rs)){const E=calEdit[r.id];if(!E||(E.g===undefined&&E.w===undefined))continue;const sys=gradeOf(f,r.percent)?.g||'',fin=E.g??r.grade,w=String(E.w??'').trim();
    if(fin===r.grade&&!(fin!==sys&&w&&w!==r.cal?.reason))continue;
    if(fin!==sys&&!w){toast(`ระบุเหตุผลที่ปรับเกรดของ ${emps.get(r.empId).name}`);document.querySelector(`[data-calw="${r.id}"]`)?.focus();return}
    todo.push({r,fin,sys,w})}
@@ -1556,10 +1558,11 @@ async function calAct(a,t){const r0=route();if(r0.v!=='cy')return;const c=cycles
   t.disabled=true;t.textContent='กำลังประกาศผล…';const now=new Date().toISOString();
   try{await db.doc('cycles/'+c.id).update({published:true,publishedAt:now,publishedBy:me,updatedAt:now});
    const cc=cycles.get(c.id);if(cc)Object.assign(cc,{published:true});
-   for(const r of rs.filter(x=>x.rel!=='self')){const{id,...d}=r;await db.doc('reviews/'+id).set({...d,log:[...(d.log||[]),{step:'HR ประกาศผลการประเมิน',by:me,at:now}]})}
+   await calSync(rs,{step:'HR ประกาศผลการประเมิน',by:me,at:now})
    toast('ประกาศผลแล้ว · พนักงานเห็นผลและกดรับทราบได้')}catch(err){toast('ประกาศผลไม่สำเร็จ: '+(err?.code||'error'));t.disabled=false}return}
+ if(a==='sync'){t.disabled=true;try{await calSync(rs,null);toast('ปรับสิทธิ์การเห็นผลครบทุกแบบแล้ว')}catch(err){toast('ไม่สำเร็จ: '+(err?.code||'error'))}t.disabled=false;return}
  if(a==='pol'){const rows={};for(const[i,g]of f.grades.entries()){const R=$('sp_r'+i).value.trim(),B=$('sp_b'+i).value.trim();if((R!==''&&!(+R>=0&&+R<=100))||(B!==''&&!(+B>=0&&+B<=24)))return toast('ขึ้นเงินเดือน 0–100% และโบนัส 0–24 เท่า');rows[g.g]={raise:R===''?'':+R,bonus:B===''?'':+B}}
-  try{const v={rows,updatedAt:new Date().toISOString(),by:me,cycle:c.name};await db.doc('hr/sal_'+c.id).set(v);salPol.set(c.id,v);toast('บันทึกนโยบายแล้ว');softRender()}catch(err){toast('บันทึกไม่สำเร็จ: '+(err?.code||'error'))}return}
+  try{const v={rows,updatedAt:new Date().toISOString(),by:me,cycle:c.name};await db.doc('hr/sal_'+c.id).set(v);salPol.set(c.id,v);Object.keys(salEdit).filter(k=>k.startsWith(c.id)).forEach(k=>delete salEdit[k]);toast('บันทึกนโยบายแล้ว');softRender()}catch(err){toast('บันทึกไม่สำเร็จ: '+(err?.code||'error'))}return}
  if(a==='xls'){const pol=salPol.get(c.id)?.rows||{};const sr=supDone(rs).sort((x,y)=>(emps.get(x.empId).dept||'').localeCompare(emps.get(y.empId).dept||'','th')||y.percent-x.percent);
   const H=['รหัสพนักงาน','ชื่อ-นามสกุล','แผนก','ตำแหน่ง','คะแนน (%)','เกรดตามคะแนน','เกรดสุดท้าย','เหตุผลการปรับเกรด','ขึ้นเงินเดือน (%)','โบนัส (เท่า)','เงินเดือนปัจจุบัน','เงินเดือนใหม่','จำนวนเงินที่ขึ้น','โบนัส (บาท)'];
   const rows=sr.map((r,i)=>{const e=emps.get(r.empId),n=i+2,p=pol[r.grade]||{};return[e.code,e.name,e.dept,e.position,r.percent,gradeOf(f,r.percent)?.g||'',r.grade,r.cal&&r.grade===r.cal.to?r.cal.reason:'',p.raise===''||p.raise==null?'':p.raise,p.bonus===''||p.bonus==null?'':p.bonus,'',{t:'s',v:'',f:`IF(K${n}="","",ROUND(K${n}*(1+I${n}/100),0))`},{t:'s',v:'',f:`IF(K${n}="","",L${n}-K${n})`},{t:'s',v:'',f:`IF(K${n}="","",ROUND(K${n}*J${n},0))`}]});
@@ -1670,7 +1673,7 @@ async function rvAct(act,id){
  if(act==='save'){up={...base,status:r.status==='pending'?'draft':r.status};log.push({step:'บันทึกร่าง',by:me,at:now});msg='บันทึกร่างแล้ว'}
  else if(act==='submit'){const p=fpct(f,rdraft.scores);if(f.crit.length&&!p.all)return toast(`ให้คะแนนให้ครบทั้ง ${f.crit.length} ข้อก่อนส่ง`);
   const g=f.crit.length?gradeOf(f,p.v):null;const nx=r.rel!=='sup'?'closed':f.approve?'submitted':f.ack?'approved':'closed';
-  up={...base,status:nx,percent:f.crit.length?p.v:null,grade:g?.g||'',submittedAt:now};log.push({step:`ส่งผลประเมิน${f.crit.length?` ${p.v}%${g?' · เกรด '+g.g:''}`:''}`,by:me,at:now});msg=nx==='submitted'?'ส่งให้ผู้อนุมัติแล้ว':'ส่งแบบประเมินแล้ว'}
+  const keep=r.cal&&r.grade===r.cal.to&&r.cal.to;up={...base,status:nx,percent:f.crit.length?p.v:null,grade:keep||g?.g||'',submittedAt:now};log.push({step:`ส่งผลประเมิน${f.crit.length?` ${p.v}%${g?' · เกรด '+g.g:''}`:''}`,by:me,at:now});msg=nx==='submitted'?'ส่งให้ผู้อนุมัติแล้ว':'ส่งแบบประเมินแล้ว'}
  else if(act==='approve'){up={status:f.ack?'approved':'closed',updatedAt:now};log.push({step:'อนุมัติผลการประเมิน',by:me,at:now,note});msg='อนุมัติแล้ว'}
  else if(act==='return'){if(!note){toast('ระบุหมายเหตุว่าต้องแก้ไขอะไร');$('actNote')?.focus();return}up={status:'returned',updatedAt:now};log.push({step:'ส่งกลับให้แก้ไข',by:me,at:now,note});msg='ส่งกลับให้ผู้ประเมินแล้ว'}
  else if(act==='ack'){up={status:'closed',updatedAt:now};log.push({step:'พนักงานรับทราบผลการประเมิน',by:me,at:now});msg='รับทราบแล้ว'}
@@ -1801,7 +1804,7 @@ document.addEventListener('click',e=>{
  if(t.id==='m_cancel')return $('dlg').close();
  if(t.id==='m_del')return delEmp($('empForm').dataset.id);
  if(t.dataset.clear){const k=t.dataset.clear;const box=document.querySelector(`[data-pk="${k}"]`);box.innerHTML=`<input type="hidden" id="pk_${k}" value=""><input id="pq_${k}" placeholder="พิมพ์ชื่อเพื่อค้นหา" autocomplete="off"><ul hidden></ul>`;$('pq_'+k).focus();pickerSearch(k,'');return}
- if(t.dataset.pick){const k=t.dataset.pick,id=t.dataset.id;const box=document.querySelector(`[data-pk="${k}"]`);box.innerHTML=`<input type="hidden" id="pk_${k}" value="${esc(id)}"><div class="picked"><span>${esc(names[id]||'ผู้ใช้')}</span><button type="button" data-clear="${k}">เปลี่ยน</button></div>`;return}
+ if(t.dataset.pick){const k=t.dataset.pick,id=t.dataset.id;if(route().v==='ev')dirty=true;const box=document.querySelector(`[data-pk="${k}"]`);box.innerHTML=`<input type="hidden" id="pk_${k}" value="${esc(id)}"><div class="picked"><span>${esc(names[id]||'ผู้ใช้')}</span><button type="button" data-clear="${k}">เปลี่ยน</button></div>`;return}
  if(t.dataset.pdf){const r=route();if(r.v==='rv'){t.disabled=true;const o=t.textContent;t.textContent='กำลังสร้าง PDF…';makeRvPdf(r.id).finally(()=>{t.disabled=false;t.textContent=o});return}if(r.v==='ev'){t.disabled=true;const o=t.textContent;t.textContent='กำลังสร้าง PDF…';makePdf(r.id).finally(()=>{t.disabled=false;t.textContent=o})}return}
  if(t.dataset.att){attBtn(t.dataset.att,t);return}
 
@@ -1812,8 +1815,9 @@ document.addEventListener('focusin',e=>{const m=e.target.id?.match(/^pq_(\w+)$/)
 document.addEventListener('input',e=>{
  const el=e.target;
  if(el.id==='ivSub'||el.id==='ivBody'){inviteRender();return}
+ {const m=el.id?.match(/^sp_([rb])(\d+)$/);if(m&&route().v==='cy'){salEdit[route().id+m[1]+m[2]]=el.value;return}}
  if(el.dataset?.calw){(calEdit[el.dataset.calw]??={}).w=el.value;return}
- const m=el.id?.match(/^pq_(\w+)$/);if(m){clearTimeout(srch);srch=setTimeout(()=>pickerSearch(m[1],el.value),200);return}
+ const m=el.id?.match(/^pq_(\w+)$/);if(m){if(route().v==='ev')dirty=true;clearTimeout(srch);srch=setTimeout(()=>pickerSearch(m[1],el.value),200);return}
  if(route().v==='form'&&fD&&/^(f_\w+|f[stdwq]_\d+|g[gtmc]_\d+)$/.test(el.id)){readF();if(/^fw_/.test(el.id))fwsum();return}
  if(el.id==='cyq'){cycQ=el.value;const pos=el.selectionStart;renderCycle(route().id);const f=$('cyq');f.focus();f.setSelectionRange(pos,pos);return}
  if(el.id==='xq'){filtP.q=el.value;const pos=el.selectionStart;renderPeople();const f=$('xq');f.focus();f.setSelectionRange(pos,pos);return}

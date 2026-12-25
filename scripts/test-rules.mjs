@@ -87,6 +87,7 @@ await t('other user cannot send org feedback for the employee', assertFails(setD
 await t('employee cannot share org feedback with supervisor', assertFails(setDoc(doc(as(U.emp), 'fb/e1-r1~o'), { ...O, access: ['emp@pens.test', 'sup@pens.test'] })));
 await t('employee sends organisation feedback', assertSucceeds(setDoc(doc(as(U.emp), 'fb/e1-r1~o'), O)));
 await t('supervisor cannot read organisation feedback', assertFails(getDoc(doc(as(U.sup), 'fb/e1-r1~o'))));
+await t('HR restores answered peer feedback from backup', assertSucceeds(setDoc(doc(as(U.hr), 'fb/e1-r1~p~other@pens.test'), { ...P, peer: 'other@pens.test', status: 'done', access: ['other@pens.test', 'sup@pens.test'] })));
 await t('HR reads organisation feedback', assertSucceeds(getDoc(doc(as(U.hr), 'fb/e1-r1~o'))));
 await t('employee cannot fill supervisor scores', assertFails(updateDoc(doc(as(U.emp), 'evals/e1-r1'), { scores: { 1: 5 } })));
 await t('employee submits self-assessment', assertSucceeds(updateDoc(doc(as(U.emp), 'evals/e1-r1'), { self: { scores: { 1: 4 } }, updatedAt: now, log: [] })));

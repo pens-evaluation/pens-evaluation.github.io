@@ -54,6 +54,10 @@ async function refreshEmpChildren(eid) {
       b.update(d.ref, { access: acc }); n++;
     }
   }
+  // peer feedback: the employee's current supervisor/approver read it
+  const e = await empOf(eid);
+  const f = await getDocs(query(collection(fs, 'fb'), where('empId', '==', eid)));
+  for (const d of f.docs) { const x = d.data(); if (x.kind !== 'peer') continue; b.update(d.ref, { access: uniq([x.peer, e.supervisorId, e.approverId]) }); n++; }
   if (n) await b.commit();
 }
 
@@ -270,7 +274,7 @@ async function openPeople() {
 }
 
 /* ---------- admin: backup & restore ---------- */
-const BK = ['people', 'employees', 'evals', 'reviews', 'fb', 'forms', 'cycles', 'config'];
+const BK = ['people', 'employees', 'evals', 'reviews', 'fb', 'forms', 'cycles', 'config', 'hr'];
 async function openBackup() {
   const d = dlg(`<h2 style="margin:0">สำรองและกู้คืนข้อมูล</h2>
    <p>ดาวน์โหลดข้อมูลทั้งหมดเป็นไฟล์ .json เก็บไว้ในที่ปลอดภัย แนะนำให้สำรองทุกสัปดาห์และก่อนอัปเดตระบบ ไฟล์มีข้อมูลส่วนบุคคลและเงินเดือน ห้ามส่งต่อหรือเก็บในที่สาธารณะ</p>

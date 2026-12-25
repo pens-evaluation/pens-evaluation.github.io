@@ -66,6 +66,7 @@ service cloud.firestore {
     // ----- probation feedback: peers asked by HR/supervisor; organisation feedback by the new employee (HR-only) -----
     match /fb/{id} {
       allow read: if canRead();
+      allow write: if isAdmin();
       allow create: if active() && request.resource.data.kind == 'peer'
         && fbPeerOk(request.resource.data, emp(request.resource.data.empId))
         && id == request.resource.data.evId + '~p~' + request.resource.data.peer;
