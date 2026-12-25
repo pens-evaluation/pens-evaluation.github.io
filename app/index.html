@@ -76,6 +76,7 @@ tr.go:hover td{background:var(--soft)}
 .crit .w{font-weight:700;text-align:center;width:60px}
 .crit .pt{font-weight:700;text-align:center;width:64px}
 .crit td small{display:block;color:var(--mut);font-size:13px}
+.rateq fieldset.rate{border:0;padding:0;margin:0 0 14px}.rate legend{font-weight:600;margin-bottom:6px;padding:0}.rate div{display:flex;gap:8px;flex-wrap:wrap}.rate label{margin:0;cursor:pointer}.rate input{position:absolute;opacity:0;width:1px;height:1px}.rate label span{display:inline-grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:10px;font-weight:600;background:#fff}.rate input:checked+span{background:var(--brand);border-color:var(--brand);color:#fff}.rate input:focus-visible+span{outline:2px solid var(--brand);outline-offset:2px}.rate input:disabled+span{opacity:.7;cursor:default}.btn.danger{color:#b42318;border-color:#f3c0bb}
 .stg{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}.stg button{font:inherit;font-size:14px;padding:7px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);cursor:pointer}.stg button b{margin-left:4px;color:var(--brand)}.stg button[aria-selected=true]{background:var(--brand);border-color:var(--brand);color:#fff}.stg button[aria-selected=true] b{color:#fff}.arw{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.arw label{margin:0}.arw input{width:auto}
 .rounds{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .rounds a{padding:8px 14px;border:1px solid var(--line);border-radius:10px;text-decoration:none;font-size:14px}
@@ -444,18 +445,18 @@ function dueChip(ev){if(['closed','skipped'].includes(ev.status))return '';const
 function evList(){return [...evals.values()].filter(e=>emps.has(e.empId))}
 
 /* ---------- routing ---------- */
-function route(){const h=decodeURIComponent(location.hash.slice(1));const pre=[['ev-','ev'],['emp-','emp'],['rv-','rv'],['cy-','cy'],['cr-','cr'],['form-','form']];for(const[p,v]of pre)if(h.startsWith(p))return{v,id:h.slice(p.length)};if(['my','mine','approve','calendar','overview','people','reports','settings','forms','cycles'].includes(h))return{v:h};return{v:'my'}}
+function route(){const h=decodeURIComponent(location.hash.slice(1));const pre=[['ev-','ev'],['emp-','emp'],['rv-','rv'],['cy-','cy'],['cr-','cr'],['form-','form'],['fb-','fb']];for(const[p,v]of pre)if(h.startsWith(p))return{v,id:h.slice(p.length)};if(['my','mine','approve','calendar','overview','people','reports','settings','forms','cycles'].includes(h))return{v:h};return{v:'my'}}
 addEventListener('hashchange',()=>{bellOpen=false;dirty=false;rdraft=null;if(!location.hash.startsWith('#form-'))fD=null;payDirty=false;draft=null;render();scrollTo(0,0)});
 
-function renderNav(){const r=route().v;const all=evList();const rv=rvList();const items=[['my','หน้าแรก',all.filter(needsMe).length+rv.filter(rvNeedsMe).length]];
+function renderNav(){const r=route().v;const all=evList();const rv=rvList();const items=[['my','หน้าแรก',all.filter(needsMe).length+rv.filter(rvNeedsMe).length+fbTodo().length]];
  if(myEmps().length)items.push(['mine','ผลประเมินของฉัน']);
  if(isApproverAny())items.push(['approve','อนุมัติ',all.filter(e=>e.status==='submitted'&&canApprove(e)).length+rv.filter(canApproveRv).length]);
  if(admin||isSupAny())items.push(['calendar','ปฏิทิน']);
  if(admin)items.push(['cycles','รอบประเมิน'],['forms','แบบฟอร์ม'],['overview','ทดลองงาน'],['people','ทะเบียนพนักงาน'],['reports','รายงาน']);
- const on={ev:admin?'overview':'my',emp:admin?'people':'my',rv:admin?'cycles':'my',cy:'cycles',cr:admin?'cycles':'my',form:'forms',settings:'forms'}[r]||r;
+ const on={fb:'my',ev:admin?'overview':'my',emp:admin?'people':'my',rv:admin?'cycles':'my',cy:'cycles',cr:admin?'cycles':'my',form:'forms',settings:'forms'}[r]||r;
  if($('meRole')&&!admin&&canWrite!==false)$('meRole').textContent=[isApproverAny()&&'ผู้อนุมัติ',isSupAny()&&'ผู้ประเมิน',myEmps().length&&'พนักงาน'].filter(Boolean).join(' · ')||'ผู้ใช้งาน';
  $('nav').innerHTML=items.map(([k,t,n])=>`<a href="#${k}" class="${on===k?'on':''}">${t}${n?`<span class="n">${n}</span>`:''}</a>`).join('');renderBell()}
-function softRender(){const v=route().v;if((v==='ev'||v==='rv')&&dirty){renderNav();return}if(v==='form'&&document.activeElement?.closest?.('#app input,#app textarea,#app select')){renderNav();return}render()}
+function softRender(){const v=route().v;if(v==='fb'&&$('pfNote')&&!$('pfNote').disabled){renderNav();return}if((v==='ev'||v==='rv')&&dirty){renderNav();return}if(v==='form'&&document.activeElement?.closest?.('#app input,#app textarea,#app select')){renderNav();return}render()}
 function render(){
  gateUpdate();
  useCur();renderNav();
@@ -463,6 +464,7 @@ function render(){
  if(!loaded.e||!loaded.v){$('app').innerHTML='<div class="empty">กำลังโหลดข้อมูล…</div>';return}
  const r=route();
  if(r.v==='ev')return renderEval(r.id);
+ if(r.v==='fb')return renderFb(r.id);
  if(r.v==='rv')return renderRv(r.id);
  if(r.v==='cr'){const[c,e]=r.id.split('~');return renderCycResult(c,e)}
  if(r.v==='cy'&&admin)return renderCycle(r.id);
@@ -489,8 +491,9 @@ function renderMy(){
  const rtodo=rvList().filter(rvNeedsMe).sort((a,b)=>a.due.localeCompare(b.due));
  const mine=all.filter(e=>{const r=rolesFor(emps.get(e.empId)).filter(x=>x!=='hr');return r.length&&!todo.includes(e)&&e.status!=='pending'&&e.status!=='skipped'}).sort((a,b)=>b.due.localeCompare(a.due));
  const rmine=rvList().filter(r=>r.raterId===me&&!rtodo.includes(r)).sort((a,b)=>b.due.localeCompare(a.due)).slice(0,20);
- const head=`<thead><tr><th>พนักงาน</th><th>รอบประเมิน</th><th>สถานะ</th><th>คะแนน</th></tr></thead>`;const n=todo.length+rtodo.length;
+ const head=`<thead><tr><th>พนักงาน</th><th>รอบประเมิน</th><th>สถานะ</th><th>คะแนน</th></tr></thead>`;const ftodo=fbTodo().sort((a,b)=>a.due.localeCompare(b.due));const n=todo.length+rtodo.length+ftodo.length;
  $('app').innerHTML=`${homeTiles()}<h1>งานของฉัน</h1><p class="sub">${n?`มี ${n} รายการที่รอคุณดำเนินการ`:'ไม่มีรายการที่รอคุณดำเนินการ'}</p>
+ ${ftodo.length?`<h2 style="margin:20px 0 8px">ร่วมให้ความคิดเห็นช่วงทดลองงาน</h2><div class="scroll"><table class="stack"><thead><tr><th>พนักงานทดลองงาน</th><th>รอบ</th><th></th></tr></thead><tbody>${ftodo.map(f=>`<tr><td><b>${esc(f.empName)}</b><div class="sub">${esc(f.position)}</div></td><td>ครั้งที่ ${f.round}<div class="sub">ครบกำหนด ${th(f.due)}</div></td><td><a class="btn" href="#fb-${esc(f.id)}">ให้ความคิดเห็น</a></td></tr>`).join('')}</tbody></table></div>`:''}
  ${rtodo.length?`<h2 style="margin:20px 0 8px">แบบประเมิน</h2>${rvTable(rtodo)}`:''}
  ${todo.length?`${rtodo.length?'<h2 style="margin:28px 0 8px">ประเมินทดลองงาน</h2>':''}<div class="scroll"><table class="stack">${head}<tbody>${todo.map(e=>evRow(e)).join('')}</tbody></table></div>`:''}
  ${n?'':`<div class="empty">ยังไม่มีงานค้าง งานจะขึ้นที่นี่เมื่อ HR เปิดรอบประเมิน เมื่อรอบทดลองงานใกล้ครบกำหนด 14 วัน หรือเมื่อมีคนส่งต่อมาให้คุณ${admin?'<br><br><a class="btn ghost" href="#cycles">ไปที่รอบประเมิน</a>':''}</div>`}
@@ -578,10 +581,10 @@ function openEmp(id){
 }
 function withDept(d){const c=deptCfg[d.dept];if(c){if(!d.supervisorId)d.supervisorId=c.supervisorId||'';if(!d.approverId)d.approverId=c.approverId||''}return d}
 async function writeEmp(eid,data){
- withDept(data);
+ withDept(data);const old_=emps.get(eid);if(old_?.delR&&!data.delR)data.delR=old_.delR;
  await db.doc('employees/'+eid).set(data);
  if(data.status==='probation')for(const r of TPL.rounds){const evId=eid+'-r'+r.n;const due=addDays(data.start,r.off);const ex=evals.get(evId);
-  if(!ex)await db.doc('evals/'+evId).set({empId:eid,round:r.n,due,status:'pending',tpl:TPL,scores:{},comments:['','','','',''],att:{},decision:{},log:[],updatedAt:new Date().toISOString()});
+  if(!ex&&!(data.delR||[]).includes(r.n))await db.doc('evals/'+evId).set({empId:eid,round:r.n,due,status:'pending',tpl:TPL,scores:{},comments:['','','','',''],att:{},decision:{},log:[],updatedAt:new Date().toISOString()});
   else if(ex.due!==due&&['pending','draft'].includes(ex.status))await db.doc('evals/'+evId).update({due})}
 }
 async function saveEmp(){
@@ -617,6 +620,7 @@ function renderEval(id){
  const p=pct(draft.scores);const ok=p.v>=PASS;
  const dis=editScores?'':'disabled';
  const sib=evsOf(emp.id);
+ const fbCards=(isEmp&&!isSup&&!isHR?orgCard(ev):'')+((isSup||isApp||isHR)?fbPeerCard(ev,emp,(isSup||isHR)&&!['closed','skipped'].includes(ev.status))+(isHR?orgView(ev):''):'');
  const hide=isEmp&&!isSup&&!isHR&&!['approved','acknowledged','closed'].includes(ev.status);
  const canSelf=isEmp&&['pending','draft','returned'].includes(ev.status)&&!ev.self?.at;
  const seeSelf=ev.self?.at&&(isEmp||isSup||isHR||isApp);
@@ -630,6 +634,7 @@ function renderEval(id){
  if(ev.status==='approved'&&isEmp)acts.push(`<button class="btn" data-act="ack" type="button">รับทราบผลการประเมิน</button>`);
  if(ev.status==='approved'&&isHR&&!isEmp)acts.push(`<button class="btn ghost" data-act="ackhr" type="button">บันทึกว่าพนักงานรับทราบแล้ว</button>`);
  if(ev.status==='acknowledged'&&isHR)acts.push(`<button class="btn" data-act="close" type="button">HR รับทราบและปิดรอบ</button>`);
+ if(isHR&&['pending','draft','returned'].includes(ev.status))acts.push(`<button class="btn ghost danger" data-act="delround" type="button">ลบรอบประเมินนี้</button>`);
  if(isHR&&ev.status==='pending'&&daysTo(ev.due)>14&&!ev.early)acts.push(`<button class="btn ghost" data-act="early" type="button">เปิดให้ประเมินก่อนกำหนด</button>`);
  if(isHR&&emp.status==='probation'&&ev.round===Math.max(...sib.map(s=>s.round))&&['approved','acknowledged','closed'].includes(ev.status))acts.push(`<span class="arw"><label for="arDue">วันครบกำหนดรอบเพิ่ม</label><input type="date" id="arDue" value="${addDays(today(),30)}"><button class="btn ghost" data-act="addround" type="button">+ เพิ่มรอบประเมิน</button></span>`);
  if(editAtt&&!editScores)acts.push(`<button class="btn ghost" data-act="saveatt" type="button">บันทึกสถิติการมาทำงาน</button>`);
@@ -639,7 +644,7 @@ function renderEval(id){
  <div class="rounds">${sib.map(s=>`<a href="#ev-${esc(s.id)}" class="${s.id===id?'on':''}">${rlabel(s)} · ${th(s.due)}</a>`).join('')}</div>
  <div class="mbar" ${hide?'hidden':''}>คะแนน <b id="mPct">${p.v}</b>% <span id="mVer">${p.all?(ok?'ผ่านเกณฑ์':'ไม่ผ่านเกณฑ์'):''}</span><button type="button" id="toActs">${acts.length?'ดำเนินการ':'ดูผล'}</button></div>
  <div class="ev"><div>
- ${selfCard}${hide?'<section class="card"><h2>ผลการประเมิน</h2><p class="note">ผลการประเมินจากผู้บังคับบัญชาจะแสดงที่นี่เมื่อผู้อนุมัติอนุมัติแล้ว</p></section>':''}<div ${hide?'hidden':''}>
+ ${selfCard}${fbCards}${hide?'<section class="card"><h2>ผลการประเมิน</h2><p class="note">ผลการประเมินจากผู้บังคับบัญชาจะแสดงที่นี่เมื่อผู้อนุมัติอนุมัติแล้ว</p></section>':''}<div ${hide?'hidden':''}>
  <section class="card ${editScores?'':'ro'}"><h2>หัวข้อการประเมิน</h2><p class="sub">5 = ดีมาก, 4 = ดี, 3 = พอใช้, 2 = ปรับปรุง, 1 = ต้องปรับปรุงอย่างมาก · คะแนนแต่ละข้อ = น้ำหนัก × ระดับ ÷ 5</p>
  <div class="scroll"><table class="crit"><thead><tr><th>หัวข้อ</th><th class="w">น้ำหนัก</th>${[5,4,3,2,1].map(n=>`<th class="r" title="${SCALE[n]}">${n}</th>`).join('')}<th class="pt">ได้</th></tr></thead><tbody>
  ${CRIT.map((c,i)=>{const v=+draft.scores[i+1]||0;return `<tr><td><b>${i+1}. ${c.t}</b> <span class="wt">น้ำหนัก ${c.w}</span><small>พิจารณาจาก: ${c.d}</small>${seeSelf&&!canSelf?`<small class="self">พนักงานประเมินตนเอง: ${+ev.self.scores?.[i+1]||'-'}</small>`:''}</td><td class="w">${c.w}</td>${[5,4,3,2,1].map(n=>`<td class="r"><label class="rb"><input type="radio" name="s${i+1}" value="${n}" aria-label="ข้อ ${i+1} ระดับ ${n} ${SCALE[n]}" ${v===n?'checked':''} ${dis}><span>${n}<small>${SCALE[n].replace('ต้องปรับปรุงอย่างมาก','ต้องปรับปรุงมาก')}</small></span></label></td>`).join('')}<td class="pt" id="pt${i+1}">${v?Math.round(c.w*v/5*100)/100:'-'}</td></tr>${i+1===attK()&&(editScores||draft.attAuto)?`<tr class="attrow"><td colspan="8">${attPanel(ev,editScores)}</td></tr>`:''}`}).join('')}
@@ -804,6 +809,49 @@ function readForm(){
  const D=draft.decision;D.position=g('d_pos');D.from=g('d_from');D.next=g('d_next');D.end=g('d_end');D.ceo=!!$('d_ceo')?.checked;
  if($('p_base')){draft.pay.base=g('p_base')===''?'':+g('p_base');draft.pay.raise=g('p_raise')===''?'':+g('p_raise');draft.pay.effective=g('p_eff')}
 }
+/* ---------- probation feedback: peers & organisation ---------- */
+const PFQ=['ความรับผิดชอบและความตั้งใจในงาน','การทำงานร่วมกับผู้อื่นและการสื่อสาร','การเรียนรู้งานและการปรับตัว','การปฏิบัติตามระเบียบและวัฒนธรรมองค์กร'];
+const OFQ=['งานที่ได้รับตรงกับที่ได้รับแจ้งตอนสมัคร','ได้รับการปฐมนิเทศและการสอนงานเพียงพอ','หัวหน้าให้คำแนะนำและสนับสนุนการทำงาน','ทีมงานให้การต้อนรับและช่วยเหลือ','อยากร่วมงานกับบริษัทต่อในระยะยาว'];
+const fbs=new Map();
+const fbOf=evId=>[...fbs.values()].filter(f=>f.evId===evId);
+const fbTodo=()=>[...fbs.values()].filter(f=>f.kind==='peer'&&f.peer===me&&f.status==='pending');
+const favg=a=>a.length?(Math.round(a.reduce((x,y)=>x+y,0)/a.length*10)/10).toFixed(1):'-';
+const RLBL={1:'ต้องปรับปรุงมาก',2:'ควรปรับปรุง',3:'พอใช้',4:'ดี',5:'ดีมาก'};
+function rateRows(pfx,Q,v,ro){return `<div class="rateq">${Q.map((q,i)=>`<fieldset class="rate"><legend>${i+1}. ${esc(q)}</legend><div>${[1,2,3,4,5].map(n=>`<label title="${RLBL[n]}"><input type="radio" name="${pfx}${i+1}" value="${n}" ${+v?.[i+1]===n?'checked':''} ${ro?'disabled':''}><span>${n}</span></label>`).join('')}</div></fieldset>`).join('')}<p class="sub">1 = ต้องปรับปรุงมาก · 2 = ควรปรับปรุง · 3 = พอใช้ · 4 = ดี · 5 = ดีมาก</p></div>`}
+function rateRead(pfx,Q){const sc={};Q.forEach((q,i)=>{const r=document.querySelector(`input[name="${pfx}${i+1}"]:checked`);if(r)sc[i+1]=+r.value});return sc}
+function fbSummary(Q,done){return `<table class="dist"><tbody>${Q.map((q,i)=>`<tr><td>${esc(q)}</td><td style="white-space:nowrap"><b>${favg(done.map(f=>+f.scores?.[i+1]).filter(Boolean))}</b> / 5</td></tr>`).join('')}</tbody></table>${done.filter(f=>f.note).map(f=>`<p class="note" style="margin-top:8px">“${esc(f.note)}”</p>`).join('')}`}
+function fbPeerCard(ev,emp,canAdd){const ps=fbOf(ev.id).filter(f=>f.kind==='peer');const done=ps.filter(f=>f.status==='done');
+ return `<section class="card" id="fbCard"><h2>ความคิดเห็นจากเพื่อนร่วมงาน</h2><p class="sub">ใช้ประกอบการประเมิน · เห็นเฉพาะ HR ผู้บังคับบัญชา และผู้อนุมัติ พนักงานไม่เห็น</p>
+ ${ps.length?`<div class="scroll"><table class="stack"><thead><tr><th>เพื่อนร่วมงาน</th><th>สถานะ</th><th></th></tr></thead><tbody>${ps.map(f=>`<tr><td>${esc(nm(f.peer))}<div class="sub">${esc(f.peer)}</div></td><td>${f.status==='done'?`<span class="chip act">ส่งแล้ว</span><div class="sub">${ts(f.at)}</div>`:'<span class="chip">รอตอบ</span>'}</td><td>${canAdd&&f.status==='pending'?`<button class="btn ghost" type="button" data-fbdel="${esc(f.id)}">ยกเลิกคำขอ</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">ยังไม่ได้ขอความคิดเห็นจากเพื่อนร่วมงาน</p>'}
+ ${done.length?`<h3 style="margin:16px 0 8px">สรุปคะแนนเฉลี่ย (${done.length} คน)</h3>${fbSummary(PFQ,done)}`:''}
+ ${canAdd?`<div class="arw" style="margin-top:14px;align-items:flex-end">${pickerHTML('fbp','ขอความคิดเห็นจาก (ต้องมีบัญชีในระบบ)','')}<button class="btn ghost" type="button" data-fbadd="${esc(ev.id)}">ส่งคำขอ</button></div><p class="sub">ผู้ถูกขอจะเห็นงาน "ร่วมให้ความคิดเห็น" ในหน้าแรกเมื่อเข้าสู่ระบบ</p>`:''}</section>`}
+function orgCard(ev){const f=fbs.get(ev.id+'~o');
+ if(f)return `<section class="card"><h2>ความคิดเห็นต่อองค์กร</h2><p class="note">ส่งแล้วเมื่อ ${ts(f.at)} · ขอบคุณสำหรับความคิดเห็น</p></section>`;
+ return `<section class="card" id="orgCard"><h2>ความคิดเห็นต่อองค์กร <small class="sub">(ไม่บังคับ)</small></h2><p class="sub">เห็นเฉพาะ HR หัวหน้าไม่เห็นคำตอบนี้ · ใช้ปรับปรุงการรับพนักงานใหม่</p>${rateRows('of_',OFQ,{})}<label for="ofNote">ข้อเสนอแนะถึงบริษัท</label><textarea id="ofNote" rows="3"></textarea><div class="acts"><button class="btn ghost" type="button" data-fbsend="org" data-id="${esc(ev.id)}">ส่งความคิดเห็น</button></div></section>`}
+function orgView(ev){const f=fbs.get(ev.id+'~o');if(!f)return '';return `<section class="card"><h2>ความคิดเห็นต่อองค์กรจากพนักงาน</h2><p class="sub">เห็นเฉพาะ HR · ส่งเมื่อ ${ts(f.at)}</p>${fbSummary(OFQ,[f])}</section>`}
+async function fbAct(t){
+ const now=new Date().toISOString();
+ try{
+  if(t.dataset.fbadd){const ev=evals.get(t.dataset.fbadd),emp=emps.get(ev.empId);const peer=($('pk_fbp')?.value||'').trim().toLowerCase();if(!peer)return toast('เลือกเพื่อนร่วมงานก่อน');
+   if([emp.userId,emp.supervisorId].map(x=>(x||'').toLowerCase()).includes(peer))return toast('เลือกเพื่อนร่วมงานคนอื่นที่ไม่ใช่ตัวพนักงานหรือผู้ประเมิน');
+   const id=`${ev.id}~p~${peer}`;if(fbs.has(id))return toast('ขอความคิดเห็นจากคนนี้แล้ว');
+   const acc=[...new Set([peer,emp.supervisorId,emp.approverId].filter(Boolean).map(x=>x.toLowerCase()))];
+   await db.doc('fb/'+id).set({kind:'peer',evId:ev.id,empId:emp.id,peer,empName:emp.name,position:emp.position||'',round:ev.round,due:ev.due,status:'pending',by:me,createdAt:now,access:acc});
+   return toast(`ส่งคำขอให้ ${names[peer]||peer} แล้ว · แจ้งให้เข้าระบบที่ ${SITE()}`)}
+  if(t.dataset.fbdel){await db.doc('fb/'+t.dataset.fbdel).delete();return toast('ยกเลิกคำขอแล้ว')}
+  if(t.dataset.fbsend==='org'){const ev=evals.get(t.dataset.id);const sc=rateRead('of_',OFQ);if(Object.keys(sc).length<OFQ.length)return toast(`ตอบให้ครบทั้ง ${OFQ.length} ข้อ`);
+   await db.doc(`fb/${ev.id}~o`).set({kind:'org',evId:ev.id,empId:ev.empId,round:ev.round,by:me,scores:sc,note:$('ofNote')?.value.trim()||'',at:now,access:[me]});dirty=false;return toast('ส่งความคิดเห็นต่อองค์กรแล้ว ขอบคุณครับ/ค่ะ')}
+  if(t.dataset.fbsend==='peer'){const id=t.dataset.id;const sc=rateRead('pf_',PFQ);if(Object.keys(sc).length<PFQ.length)return toast(`ให้คะแนนให้ครบทั้ง ${PFQ.length} ข้อ`);
+   await db.doc('fb/'+id).update({scores:sc,note:$('pfNote')?.value.trim()||'',status:'done',at:now});const f=fbs.get(id);if(f)Object.assign(f,{scores:sc,status:'done',at:now});toast('ส่งความคิดเห็นแล้ว ขอบคุณครับ/ค่ะ');location.hash='my'}
+ }catch(err){toast('ไม่สำเร็จ: '+(err?.code==='permission-denied'||err?.code==='invalid_argument'?'ไม่มีสิทธิ์ (ตรวจว่าผู้ถูกขอมีบัญชีในระบบ)':err?.code||'error'))}
+}
+function renderFb(id){const f=fbs.get(id);
+ if(!f||f.kind!=='peer'){$('app').innerHTML='<div class="empty">ไม่พบคำขอความคิดเห็นนี้ หรือถูกยกเลิกแล้ว<br><br><a class="btn ghost" href="#my">กลับหน้าแรก</a></div>';return}
+ const ro=f.status!=='pending'||f.peer!==me;
+ $('app').innerHTML=`<a href="#my" class="sub">← กลับ</a><h1 style="margin-top:8px">ร่วมให้ความคิดเห็นช่วงทดลองงาน</h1><p class="sub">${esc(f.empName)} · ${esc(f.position)} · ประเมินครั้งที่ ${f.round} · ครบกำหนด ${th(f.due)}</p>
+ <section class="card"><p class="note">คำตอบของคุณส่งถึง HR และผู้บังคับบัญชาเพื่อใช้ประกอบการประเมิน พนักงานจะไม่เห็นชื่อและคำตอบของคุณ</p>${rateRows('pf_',PFQ,f.scores||{},ro)}
+ <label for="pfNote">ความคิดเห็นเพิ่มเติม เช่น จุดเด่น หรือสิ่งที่ควรพัฒนา</label><textarea id="pfNote" rows="4" ${ro?'disabled':''}>${esc(f.note||'')}</textarea>
+ ${ro?`<p class="sub">ส่งแล้วเมื่อ ${ts(f.at)}</p>`:`<div class="acts"><button class="btn" type="button" data-fbsend="peer" data-id="${esc(id)}">ส่งความคิดเห็น</button></div>`}</section>`}
 async function mkRound(emp,ev,due,step){const n=Math.max(0,...evsOf(emp.id).map(o=>o.round))+1;const now=new Date().toISOString();
  await db.doc(`evals/${emp.id}-r${n}`).set({empId:emp.id,round:n,due,status:'pending',tpl:ev.tpl||TPL,scores:{},comments:['','','','',''],att:{},decision:{},extra:true,log:[{step,by:me,at:now}],updatedAt:now});
  if(!emp.end||due>emp.end)await db.doc('employees/'+emp.id).update({end:due,updatedAt:now});return n}
@@ -823,6 +871,8 @@ async function doAct(act,id){
  else if(act==='return'){if(!note){toast('ระบุหมายเหตุว่าต้องแก้ไขอะไร');$('actNote')?.focus();return}up={status:'returned',updatedAt:now};log.push({step:'ส่งกลับให้แก้ไข',by:me,at:now,note});msg='ส่งกลับให้ผู้ประเมินแล้ว'}
  else if(act==='ack'){up={status:'acknowledged',updatedAt:now};log.push({step:'พนักงานรับทราบผลการประเมิน',by:me,at:now});msg='รับทราบแล้ว'}
  else if(act==='ackhr'){up={status:'acknowledged',updatedAt:now};log.push({step:'HR บันทึกว่าพนักงานรับทราบ (ลงนามในเอกสาร)',by:me,at:now});msg='บันทึกแล้ว'}
+ else if(act==='delround'){const b=document.querySelector('[data-act="delround"]');if(b&&!b.dataset.ok){b.dataset.ok='1';b.textContent=`กดอีกครั้งเพื่อยืนยันลบครั้งที่ ${ev.round}${ev.status!=='pending'?' (คะแนนที่บันทึกไว้จะหายด้วย)':''}`;setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='ลบรอบประเมินนี้'}},5000);return}
+  try{for(const f of fbOf(id))await db.doc('fb/'+f.id).delete();if(ev.payBy)await db.doc(`pay/${ev.payBy}/ev/${id}`).delete().catch(()=>{});await db.doc('evals/'+id).delete();if(ev.round<=TPL.rounds.length)await db.doc('employees/'+emp.id).update({delR:[...new Set([...(emp.delR||[]),ev.round])],updatedAt:now});dirty=false;draft=null;toast(`ลบการประเมินครั้งที่ ${ev.round} แล้ว`);location.hash='emp-'+emp.id}catch(err){toast('ลบไม่สำเร็จ: '+(err?.code||'error'))}return}
  else if(act==='early'){up={early:true,updatedAt:now};log.push({step:'HR เปิดให้ประเมินก่อนกำหนด',by:me,at:now});msg='เปิดให้ผู้ประเมินและพนักงานเห็นงานแล้ว'}
  else if(act==='addround'){const due=$('arDue')?.value;if(!due)return toast('ระบุวันครบกำหนดของรอบเพิ่ม');try{const n=await mkRound(emp,ev,due,'HR เพิ่มรอบประเมินนอกแผน');dirty=false;draft=null;toast(`เพิ่มการประเมินครั้งที่ ${n} แล้ว · ครบกำหนด ${th(due)}`);render()}catch(err){toast('ไม่สำเร็จ: '+(err?.code||'error'))}return}
  else if(act==='close'){if(ev.decision?.type==='pass'&&TPL.strict){const lag=evsOf(emp.id).filter(o=>o.round<ev.round&&!['closed','skipped'].includes(o.status));if(lag.length)return toast(`ยังปิดรอบไม่ได้: ต้องปิดการประเมินครั้งที่ ${lag.map(o=>o.round).join(', ')} ให้เสร็จก่อนบรรจุ`)}up={status:'closed',att:draft.att,updatedAt:now};log.push({step:'HR รับทราบและปิดรอบ',by:me,at:now});msg='ปิดรอบประเมินแล้ว'}
@@ -1120,7 +1170,7 @@ function homeTiles(){
  const all=evList(),rv=rvList();const todo=all.filter(needsMe),rtodo=rv.filter(rvNeedsMe);
  const appr=all.filter(e=>e.status==='submitted'&&canApprove(e)).length+rv.filter(canApproveRv).length;
  const late=todo.filter(e=>daysTo(e.due)<0).length+rtodo.filter(r=>daysTo(r.due)<0).length;
- const t=[`<a class="tile main" href="#my"><span>งานที่รอคุณ</span><b>${todo.length+rtodo.length}</b><span>${late?`เลยกำหนด ${late} รายการ`:'ไม่มีรายการเลยกำหนด'}</span></a>`];
+ const t=[`<a class="tile main" href="#my"><span>งานที่รอคุณ</span><b>${todo.length+rtodo.length+fbTodo().length}</b><span>${late?`เลยกำหนด ${late} รายการ`:'ไม่มีรายการเลยกำหนด'}</span></a>`];
  if(isApproverAny())t.push(`<a class="tile" href="#approve"><span>รอคุณอนุมัติ</span><b>${appr}</b><span>เปิดกล่องอนุมัติ</span></a>`);
  const mineE=myEmps();
  if(mineE.length){const myR=rv.filter(r=>mineE.some(e=>e.id===r.empId)&&r.rel==='sup'&&r.status==='closed');const ev=mineE.flatMap(e=>evsOf(e.id)).filter(e=>e.status!=='skipped');
@@ -1730,6 +1780,7 @@ document.addEventListener('click',e=>{
  if(t.id==='readAll')return markRead();
  if(t.id==='bulkGo')return bulkApprove();
  if(t.dataset.calb){calAct(t.dataset.calb,t);return}
+ if(t.dataset.fbadd||t.dataset.fbdel||t.dataset.fbsend){t.disabled=true;fbAct(t).finally(()=>{t.disabled=false});return}
  if(t.dataset.stg!=null&&t.closest('.stg')){filt.g=t.dataset.stg;renderOverview();return}
  if(t.dataset.cal){const d=+t.dataset.cal;if(!d)cal=null;else{const x=new Date(cal.y,cal.m+d,1);cal={y:x.getFullYear(),m:x.getMonth()}}renderCalendar();return}
  if(t.dataset.ta){tplAct(t.dataset.ta,+t.dataset.i);return}
@@ -1822,6 +1873,7 @@ const hotData=new Promise(r=>window.claude?.hot?.ready?window.claude.hot.ready(r
  db.collection('forms').onSnapshot(s=>{forms.clear();s.docs.forEach(d=>forms.set(d.id,{id:d.id,...d.data()}));softRender()},()=>{});
  db.collection('cycles').onSnapshot(s=>{cycles.clear();s.docs.forEach(d=>cycles.set(d.id,{id:d.id,...d.data()}));softRender()},()=>{});
  db.collection('reviews').onSnapshot(s=>{reviews.clear();s.docs.forEach(d=>{const v={id:d.id,...d.data()};reviews.set(d.id,v);[v.raterId,...(v.log||[]).map(l=>l.by)].forEach(i=>i&&ids.add(i))});needNames([...ids]);softRender()},()=>{});
+ db.collection('fb').onSnapshot(s=>{fbs.clear();s.docs.forEach(d=>fbs.set(d.id,{id:d.id,...d.data()}));needNames([...fbs.values()].map(f=>f.peer));softRender()},()=>{});
  db.collection('evals').onSnapshot(s=>{evals.clear();s.docs.forEach(d=>{const v={id:d.id,...d.data()};evals.set(d.id,v);(v.log||[]).forEach(l=>l.by&&ids.add(l.by))});needNames([...ids]);if(!s.metadata.fromCache){loaded.v=true;if(loaded.e)clearTimeout(timer)}softRender()},fail);
 })();
 }

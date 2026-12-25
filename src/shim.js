@@ -15,7 +15,7 @@ import {
 
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 const IDLE_MIN = 30;                 // auto sign-out after 30 min without activity
-const SCOPED = ['employees', 'evals', 'reviews'];
+const SCOPED = ['employees', 'evals', 'reviews', 'fb'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
 const lc = s => String(s || '').trim().toLowerCase();
@@ -270,7 +270,7 @@ async function openPeople() {
 }
 
 /* ---------- admin: backup & restore ---------- */
-const BK = ['people', 'employees', 'evals', 'reviews', 'forms', 'cycles', 'config'];
+const BK = ['people', 'employees', 'evals', 'reviews', 'fb', 'forms', 'cycles', 'config'];
 async function openBackup() {
   const d = dlg(`<h2 style="margin:0">สำรองและกู้คืนข้อมูล</h2>
    <p>ดาวน์โหลดข้อมูลทั้งหมดเป็นไฟล์ .json เก็บไว้ในที่ปลอดภัย แนะนำให้สำรองทุกสัปดาห์และก่อนอัปเดตระบบ ไฟล์มีข้อมูลส่วนบุคคลและเงินเดือน ห้ามส่งต่อหรือเก็บในที่สาธารณะ</p>

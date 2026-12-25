@@ -63,6 +63,34 @@ service cloud.firestore {
         && keeps(['empId', 'round', 'access', 'tpl', 'due'])
         && (evSup(emp(resource.data.empId)) || evAppr(emp(resource.data.empId)) || evEmp(emp(resource.data.empId))));
     }
+    // ----- probation feedback: peers asked by HR/supervisor; organisation feedback by the new employee (HR-only) -----
+    match /fb/{id} {
+      allow read: if canRead();
+      allow create: if active() && request.resource.data.kind == 'peer'
+        && fbPeerOk(request.resource.data, emp(request.resource.data.empId))
+        && id == request.resource.data.evId + '~p~' + request.resource.data.peer;
+      allow create: if active() && request.resource.data.kind == 'org'
+        && request.resource.data.by == me()
+        && emp(request.resource.data.empId).get('userId', '') == me()
+        && get(/databases/$(database)/documents/evals/$(request.resource.data.evId)).data.empId == request.resource.data.empId
+        && id == request.resource.data.evId + '~o'
+        && request.resource.data.access == [me()];
+      allow update: if active() && resource.data.kind == 'peer' && resource.data.peer == me()
+        && resource.data.status == 'pending'
+        && changed().hasOnly(['scores', 'note', 'status', 'at'])
+        && request.resource.data.status == 'done';
+      allow delete: if isAdmin() || (active() && resource.data.kind == 'peer' && resource.data.status == 'pending'
+        && emp(resource.data.empId).get('supervisorId', '') == me());
+    }
+    function fbPeerOk(d, e) {
+      return (isAdmin() || e.get('supervisorId', '') == me())
+        && d.status == 'pending'
+        && d.peer is string && d.peer == d.peer.lower()
+        && d.peer != e.get('userId', '')
+        && d.peer in d.access
+        && d.access.hasOnly([d.peer, e.get('supervisorId', ''), e.get('approverId', '')])
+        && get(/databases/$(database)/documents/evals/$(d.evId)).data.empId == d.empId;
+    }
     function evSup(e) {
       return me() == e.get('supervisorId', '')
         && resource.data.status in ['pending', 'draft', 'returned']
