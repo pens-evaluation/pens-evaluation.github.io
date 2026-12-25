@@ -9,7 +9,7 @@ import {
   signOut, setPersistence, browserLocalPersistence, browserSessionPersistence, reload
 } from 'firebase/auth';
 import {
-  getFirestore, connectFirestoreEmulator, doc, collection, query, where,
+  initializeFirestore, connectFirestoreEmulator, doc, collection, query, where,
   onSnapshot, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, arrayUnion
 } from 'firebase/firestore';
 
@@ -329,7 +329,7 @@ async function start() {
   // __FIREBASE_CONFIG__ is injected at build time from firebase.config.json.
   cfg = LOCAL ? { apiKey: 'demo-key', projectId: 'demo-pens', authDomain: 'localhost' } : __FIREBASE_CONFIG__;
   if (!LOCAL && !cfg?.apiKey) { const m = $('gFMsg'); if (m) { m.className = 'g-msg err'; m.textContent = 'ระบบยังไม่ได้ตั้งค่าการเชื่อมต่อ กรุณาติดต่อผู้ดูแลระบบ'; } showForm(true); return; }
-  app = initializeApp(cfg); auth = getAuth(app); auth.languageCode = 'th'; fs = getFirestore(app);
+  app = initializeApp(cfg); auth = getAuth(app); auth.languageCode = 'th'; fs = initializeFirestore(app, { experimentalForceLongPolling: true }); // long polling: streaming WebChannel stalls behind some proxies/embedded browsers
   if (LOCAL) { connectAuthEmulator(auth, `http://${location.hostname}:9099`, { disableWarnings: true }); connectFirestoreEmulator(fs, location.hostname, 8080); }
   if (sessionStorage.getItem('pensIdle')) { sessionStorage.removeItem('pensIdle'); setTimeout(() => { const m = $('gFMsg'); if (m) { m.className = 'g-msg'; m.textContent = `ออกจากระบบอัตโนมัติเพราะไม่มีการใช้งานเกิน ${IDLE_MIN} นาที`; } }, 50); }
   let resolved = false;
