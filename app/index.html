@@ -830,6 +830,8 @@ function orgCard(ev){const f=fbs.get(ev.id+'~o');
  if(f)return `<section class="card"><h2>ความคิดเห็นต่อองค์กร</h2><p class="note">ส่งแล้วเมื่อ ${ts(f.at)} · ขอบคุณสำหรับความคิดเห็น</p></section>`;
  return `<section class="card" id="orgCard"><h2>ความคิดเห็นต่อองค์กร <small class="sub">(ไม่บังคับ)</small></h2><p class="sub">เห็นเฉพาะ HR หัวหน้าไม่เห็นคำตอบนี้ · ใช้ปรับปรุงการรับพนักงานใหม่</p>${rateRows('of_',OFQ,{})}<label for="ofNote">ข้อเสนอแนะถึงบริษัท</label><textarea id="ofNote" rows="3"></textarea><div class="acts"><button class="btn ghost" type="button" data-fbsend="org" data-id="${esc(ev.id)}">ส่งความคิดเห็น</button></div></section>`}
 function orgView(ev){const f=fbs.get(ev.id+'~o');if(!f)return '';return `<section class="card"><h2>ความคิดเห็นต่อองค์กรจากพนักงาน</h2><p class="sub">เห็นเฉพาะ HR · ส่งเมื่อ ${ts(f.at)}</p>${fbSummary(OFQ,[f])}</section>`}
+/* redraw only the peer-feedback card, so scores being typed on the evaluation form are kept */
+function fbCardRefresh(ev){const c=$('fbCard');if(!c||!ev)return;const emp=emps.get(ev.empId);if(!emp)return;const R=rolesFor(emp),isSup=R.includes('sup'),isHR=R.includes('hr');const h=document.createElement('div');h.innerHTML=fbPeerCard(ev,emp,(isSup||isHR)&&!['closed','skipped'].includes(ev.status),isHR);const n=h.firstElementChild;if(n&&n.id==='fbCard')c.replaceWith(n);else renderNav()}
 async function fbAct(t){
  const now=new Date().toISOString();
  try{
@@ -837,9 +839,10 @@ async function fbAct(t){
    if([emp.userId,emp.supervisorId].map(x=>(x||'').toLowerCase()).includes(peer))return toast('เลือกเพื่อนร่วมงานคนอื่นที่ไม่ใช่ตัวพนักงานหรือผู้ประเมิน');
    const id=`${ev.id}~p~${peer}`;if(fbs.has(id))return toast('ขอความคิดเห็นจากคนนี้แล้ว');
    const acc=[...new Set([peer,emp.supervisorId,emp.approverId].filter(Boolean).map(x=>x.toLowerCase()))];
-   await db.doc('fb/'+id).set({kind:'peer',evId:ev.id,empId:emp.id,peer,empName:emp.name,position:emp.position||'',round:ev.round,due:ev.due,status:'pending',by:me,createdAt:now,access:acc});
+   const doc={kind:'peer',evId:ev.id,empId:emp.id,peer,empName:emp.name,position:emp.position||'',round:ev.round,due:ev.due,status:'pending',by:me,createdAt:now,access:acc};
+   await db.doc('fb/'+id).set(doc);fbs.set(id,{id,...doc});fbCardRefresh(ev);
    return toast(`ส่งคำขอให้ ${names[peer]||peer} แล้ว · แจ้งให้เข้าระบบที่ ${SITE()}`)}
-  if(t.dataset.fbdel){await db.doc('fb/'+t.dataset.fbdel).delete();return toast('ยกเลิกคำขอแล้ว')}
+  if(t.dataset.fbdel){const f=fbs.get(t.dataset.fbdel);await db.doc('fb/'+t.dataset.fbdel).delete();fbs.delete(t.dataset.fbdel);if(f)fbCardRefresh(evals.get(f.evId));return toast('ยกเลิกคำขอแล้ว')}
   if(t.dataset.fbsend==='org'){const ev=evals.get(t.dataset.id);const sc=rateRead('of_',OFQ);if(Object.keys(sc).length<OFQ.length)return toast(`ตอบให้ครบทั้ง ${OFQ.length} ข้อ`);
    await db.doc(`fb/${ev.id}~o`).set({kind:'org',evId:ev.id,empId:ev.empId,round:ev.round,by:me,scores:sc,note:$('ofNote')?.value.trim()||'',at:now,access:[me]});fbs.set(`${ev.id}~o`,{id:`${ev.id}~o`,kind:'org',evId:ev.id,at:now});const oc=$('orgCard');if(oc)oc.outerHTML=orgCard(ev);return toast('ส่งความคิดเห็นต่อองค์กรแล้ว ขอบคุณครับ/ค่ะ')}
   if(t.dataset.fbsend==='peer'){const id=t.dataset.id;const sc=rateRead('pf_',PFQ);if(Object.keys(sc).length<PFQ.length)return toast(`ให้คะแนนให้ครบทั้ง ${PFQ.length} ข้อ`);
@@ -1879,7 +1882,7 @@ const hotData=new Promise(r=>window.claude?.hot?.ready?window.claude.hot.ready(r
  db.collection('forms').onSnapshot(s=>{forms.clear();s.docs.forEach(d=>forms.set(d.id,{id:d.id,...d.data()}));softRender()},()=>{});
  db.collection('cycles').onSnapshot(s=>{cycles.clear();s.docs.forEach(d=>cycles.set(d.id,{id:d.id,...d.data()}));softRender()},()=>{});
  db.collection('reviews').onSnapshot(s=>{reviews.clear();s.docs.forEach(d=>{const v={id:d.id,...d.data()};reviews.set(d.id,v);[v.raterId,...(v.log||[]).map(l=>l.by)].forEach(i=>i&&ids.add(i))});needNames([...ids]);softRender()},()=>{});
- db.collection('fb').onSnapshot(s=>{fbs.clear();s.docs.forEach(d=>fbs.set(d.id,{id:d.id,...d.data()}));needNames([...fbs.values()].map(f=>f.peer));softRender()},()=>{});
+ db.collection('fb').onSnapshot(s=>{fbs.clear();s.docs.forEach(d=>fbs.set(d.id,{id:d.id,...d.data()}));needNames([...fbs.values()].map(f=>f.peer));const r=route();if(r.v==='ev'&&dirty&&$('fbCard')){fbCardRefresh(evals.get(r.id));renderNav()}else softRender()},()=>{});
  const subV=()=>{uV=db.collection('evals').onSnapshot(s=>{evals.clear();s.docs.forEach(d=>{const v={id:d.id,...d.data()};evals.set(d.id,v);(v.log||[]).forEach(l=>l.by&&ids.add(l.by))});needNames([...ids]);if(!s.metadata.fromCache){loaded.v=true;if(loaded.e)clearTimeout(timer)}softRender()},fail,{meta:true})};subV();
 })();
 }
