@@ -209,6 +209,8 @@ dialog form{padding:24px}
 .rcard .rs small{font-size:13px;font-weight:500;color:var(--mut)}
 .chk{width:22px;height:22px;min-height:0;accent-color:var(--brand);margin:0}
 .calh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px}
+.addcal{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:16px;display:grid;gap:6px}.addcal .acts{display:flex;gap:8px;flex-wrap:wrap}.addcal .btn{flex:1 1 auto;justify-content:center;text-align:center}
+.linkbtn{background:none;border:0;padding:0;color:var(--brand);font:inherit;text-decoration:underline;cursor:pointer;min-height:0}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);margin-top:12px}
 .cal>div{border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-height:96px;padding:6px;font-size:13px}
 .cal .wd{min-height:0;font-weight:600;color:var(--mut);text-align:center;background:var(--soft)}
@@ -492,7 +494,8 @@ function renderMy(){
  const mine=all.filter(e=>{const r=rolesFor(emps.get(e.empId)).filter(x=>x!=='hr');return r.length&&!todo.includes(e)&&e.status!=='pending'&&e.status!=='skipped'}).sort((a,b)=>b.due.localeCompare(a.due));
  const rmine=rvList().filter(r=>r.raterId===me&&!rtodo.includes(r)).sort((a,b)=>b.due.localeCompare(a.due)).slice(0,20);
  const head=`<thead><tr><th>พนักงาน</th><th>รอบประเมิน</th><th>สถานะ</th><th>คะแนน</th></tr></thead>`;const ftodo=fbTodo().sort((a,b)=>a.due.localeCompare(b.due));const n=todo.length+rtodo.length+ftodo.length;
- $('app').innerHTML=`${homeTiles()}<h1>งานของฉัน</h1><p class="sub">${n?`มี ${n} รายการที่รอคุณดำเนินการ`:'ไม่มีรายการที่รอคุณดำเนินการ'}</p>
+ const myDue=dueItems().filter(x=>x.who===me).length;
+ $('app').innerHTML=`${homeTiles()}<h1>งานของฉัน</h1><p class="sub">${n?`มี ${n} รายการที่รอคุณดำเนินการ`:'ไม่มีรายการที่รอคุณดำเนินการ'}${myDue?` · <button class="linkbtn" type="button" data-ics="mine">เพิ่มวันครบกำหนดของงานฉัน ${myDue} รายการลงปฏิทิน (.ics)</button>`:''}</p>
  ${ftodo.length?`<h2 style="margin:20px 0 8px">ร่วมให้ความคิดเห็นช่วงทดลองงาน</h2><div class="scroll"><table class="stack"><thead><tr><th>พนักงานทดลองงาน</th><th>รอบ</th><th></th></tr></thead><tbody>${ftodo.map(f=>`<tr><td><b>${esc(f.empName)}</b><div class="sub">${esc(f.position)}</div></td><td>ครั้งที่ ${f.round}<div class="sub">ครบกำหนด ${th(f.due)}</div></td><td><a class="btn" href="#fb-${esc(f.id)}">ให้ความคิดเห็น</a></td></tr>`).join('')}</tbody></table></div>`:''}
  ${rtodo.length?`<h2 style="margin:20px 0 8px">แบบประเมิน</h2>${rvTable(rtodo)}`:''}
  ${todo.length?`${rtodo.length?'<h2 style="margin:28px 0 8px">ประเมินทดลองงาน</h2>':''}<div class="scroll"><table class="stack">${head}<tbody>${todo.map(e=>evRow(e)).join('')}</tbody></table></div>`:''}
@@ -671,7 +674,7 @@ function renderEval(id){
  <aside class="side"><div class="score" ${hide?'hidden':''}><div>คะแนนร้อยละ</div><div class="big" id="bigPct">${p.v}</div><div class="meter"><i id="mtr" style="width:${Math.min(100,p.v)}%"></i><u></u></div><div id="verdict">${!p.all?`ให้คะแนนแล้ว ${Object.values(draft.scores).filter(Boolean).length} จาก ${CRIT.length} ข้อ`:ok?`ผ่านเกณฑ์ (ไม่ต่ำกว่า ${PASS}%)`:`ไม่ผ่านเกณฑ์ ${PASS}%`}</div></div>
  <div class="card" id="actCard"><h3>ผู้เกี่ยวข้อง</h3><p class="sub" style="margin:8px 0 0">ผู้ประเมิน: ${esc(nm(emp.supervisorId)||'ยังไม่กำหนด')}<br>ผู้อนุมัติ: ${esc(nm(emp.approverId)||'ยังไม่กำหนด')}<br>พนักงาน: ${esc(emp.userId?nm(emp.userId):'ไม่มีบัญชี (HR บันทึกแทน)')}</p>
  ${acts.length?`${needNote?`<div style="margin-top:12px"><label for="actNote">หมายเหตุถึงผู้เกี่ยวข้อง</label><textarea id="actNote" placeholder="ไม่บังคับ"></textarea></div>`:''}<div class="acts">${acts.join('')}</div>`:`<p class="note">${ev.status==='closed'?'รอบนี้ปิดแล้ว':'ขั้นตอนนี้รอผู้อื่นดำเนินการ'}</p>`}</div>
- ${dl?`<button class="btn ghost" data-pdf="1" type="button" style="width:100%;margin-bottom:16px">ดาวน์โหลดแบบประเมิน (PDF)</button>`:''}
+ ${dl?`<button class="btn ghost" data-pdf="1" type="button" style="width:100%;margin-bottom:16px">ดาวน์โหลดแบบประเมิน (PDF)</button>`:''}${addCalBox('ev-'+id)}
  <div class="card"><h3>ประวัติการดำเนินการ</h3>${(ev.log||[]).length?`<ul class="log">${ev.log.map(l=>`<li><b>${esc(l.step)}</b><div class="sub">${esc(nm(l.by))} · ${ts(l.at)}</div>${l.note?`<div>${esc(l.note)}</div>`:''}</li>`).join('')}</ul>`:'<p class="sub">ยังไม่มีการดำเนินการ</p>'}</div>
  </aside></div>`;
 }
@@ -1233,6 +1236,40 @@ async function bulkApprove(){
 /* ---------- calendar ---------- */
 let cal=null;
 const WD=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+/* ---------- calendar export (.ics / Google / Outlook) and reminder e-mails ---------- */
+const APPURL=location.origin+location.pathname;
+const STEPN={sup:'ให้คะแนน',app:'อนุมัติผล',emp:'รับทราบผล',hr:'HR ปิดรอบ'};
+function dueItems(){const out=[];
+ for(const e of evList()){if(['closed','skipped'].includes(e.status)||!e.due)continue;const emp=emps.get(e.empId);if(!emp)continue;const a=actorOf(e,emp);if(!a)continue;
+  out.push({uid:'ev-'+e.id,date:e.due,title:`ประเมินทดลองงาน ${emp.name} ครั้งที่ ${e.round}`,step:STEPN[a],url:APPURL+'#ev-'+e.id,who:a==='sup'?emp.supervisorId||'':a==='app'?emp.approverId||'':a==='emp'?emp.userId||'':''})}
+ for(const r of rvList()){const c=cycles.get(r.cycleId);if(!c||c.status!=='open'||!['pending','draft','returned'].includes(r.status)||!r.due)continue;const emp=emps.get(r.empId);if(!emp)continue;
+  out.push({uid:'rv-'+r.id,date:r.due,title:`${c.name}: ${r.rel==='self'?'ประเมินตนเอง':'ประเมิน '+emp.name}`,step:r.rel==='self'?'กรอกแบบประเมิน':'ให้คะแนน',url:APPURL+'#rv-'+r.id,who:r.raterId||''})}
+ for(const f of fbs.values()){if(f.kind!=='peer'||f.status!=='pending'||!f.due)continue;
+  out.push({uid:'fb-'+f.id,date:f.due,title:`ให้ความคิดเห็นช่วงทดลองงาน ${f.empName} ครั้งที่ ${f.round}`,step:'ให้ความคิดเห็น',url:APPURL+'#fb-'+f.id,who:f.peer||''})}
+ return out.sort((a,b)=>a.date.localeCompare(b.date))}
+const icsEsc=t=>String(t).replace(/\\/g,'\\\\').replace(/[,;]/g,m=>'\\'+m).replace(/\r?\n/g,'\\n');
+function icsFold(l){const enc=new TextEncoder();let out='',cur='',n=0;for(const ch of l){const b=enc.encode(ch).length;if(n+b>73){out+=cur+'\r\n ';cur='';n=1}cur+=ch;n+=b}return out+cur}
+function icsText(items){const st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//PENS//Evaluation//TH','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:ระบบประเมินพนักงาน PENS'];
+ for(const x of items){const t=x.title+(x.step?` (${x.step})`:'');L.push('BEGIN:VEVENT','UID:'+x.uid+'@pens-evaluation','DTSTAMP:'+st,'DTSTART;VALUE=DATE:'+x.date.replace(/-/g,''),'DTEND;VALUE=DATE:'+addDays(x.date,1).replace(/-/g,''),'SUMMARY:'+icsEsc('ครบกำหนด: '+t),'DESCRIPTION:'+icsEsc(t+'\nเปิดแบบประเมิน: '+x.url),'URL:'+x.url,'TRANSP:TRANSPARENT',
+  'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc('อีก 7 วันครบกำหนด: '+t),'TRIGGER:-P6DT15H','END:VALARM','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc('พรุ่งนี้ครบกำหนด: '+t),'TRIGGER:-PT15H','END:VALARM','END:VEVENT')}
+ L.push('END:VCALENDAR');return L.map(icsFold).join('\r\n')+'\r\n'}
+function dlFile(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name.replace(/[\\/:*?"<>|]/g,'');document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+function dlIcs(items,name){if(!items.length)return toast('ไม่มีรายการที่ต้องเพิ่มลงปฏิทิน');dlFile(name+'.ics',icsText(items),'text/calendar;charset=utf-8');toast(`ดาวน์โหลดไฟล์ปฏิทิน ${items.length} รายการแล้ว เปิดไฟล์เพื่อเพิ่มลง Outlook / Google / iPhone`)}
+const calTitle=x=>'ครบกำหนด: '+x.title+(x.step?` (${x.step})`:'');
+const gcalUrl=x=>`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(calTitle(x))}&dates=${x.date.replace(/-/g,'')}/${addDays(x.date,1).replace(/-/g,'')}&details=${encodeURIComponent('เปิดแบบประเมิน: '+x.url)}`;
+const olUrl=x=>`https://outlook.office.com/calendar/0/deeplink/compose?subject=${encodeURIComponent(calTitle(x))}&startdt=${x.date}&enddt=${addDays(x.date,1)}&allday=true&body=${encodeURIComponent('เปิดแบบประเมิน: '+x.url)}`;
+function addCalBox(uid){const x=dueItems().find(i=>i.uid===uid);if(!x)return '';return `<div class="addcal"><b>เพิ่มวันครบกำหนดลงปฏิทิน</b><span class="sub">${thL(x.date)} · แจ้งเตือนล่วงหน้า 7 วันและ 1 วัน</span><div class="acts"><a class="btn ghost" href="${esc(gcalUrl(x))}" target="_blank" rel="noopener">Google</a><a class="btn ghost" href="${esc(olUrl(x))}" target="_blank" rel="noopener">Outlook</a><button class="btn ghost" type="button" data-ics="${esc(uid)}">ไฟล์ .ics</button></div></div>`}
+function remindBody(who,items){const L=[`เรียน คุณ${nm(who)||who}`,'',`ระบบประเมินพนักงาน PENS ขอแจ้งเตือนงานประเมินที่รอคุณดำเนินการ ${items.length} รายการ`,''];
+ items.forEach((x,i)=>{const d=daysTo(x.date);L.push(`${i+1}. ${x.title} (${x.step})`,`   ครบกำหนด ${thL(x.date)}${d<0?` · เลยกำหนด ${-d} วัน`:d===0?' · ครบกำหนดวันนี้':` · อีก ${d} วัน`}`,`   เปิดแบบประเมิน: ${x.url}`)});
+ L.push('','เพิ่มวันครบกำหนดลงปฏิทินได้จากปุ่ม "เพิ่มวันครบกำหนดลงปฏิทิน" ในหน้าแบบประเมิน หรือเปิดไฟล์ปฏิทิน (.ics) ที่แนบมา (ถ้ามี)','เข้าสู่ระบบ: '+APPURL,'','ขอบคุณค่ะ/ครับ','ฝ่ายทรัพยากรบุคคล');return L.join('\n')}
+function remindGroups(){const end=ymd(new Date(cal.y,cal.m+1,0));const g={};for(const x of dueItems()){if(x.date>end)continue;(g[x.who]??=[]).push(x)}return g}
+function remindAct(t){const g=remindGroups();
+ if(t.dataset.rmd==='all'){const ws=Object.keys(g).filter(Boolean);if(!ws.length)return toast('ไม่มีผู้ประเมินที่ต้องแจ้งเตือน');const all=ws.flatMap(w=>g[w]);
+  const body=['เรียน ผู้ประเมินทุกท่าน','',`ระบบประเมินพนักงาน PENS ขอแจ้งเตือนงานประเมินที่ครบกำหนดภายใน${new Date(cal.y,cal.m,1).toLocaleDateString('th-TH',{month:'long',year:'numeric'})} หรือเลยกำหนดแล้ว ทั้งหมด ${all.length} รายการ`,'กรุณาเข้าสู่ระบบเพื่อดูงานที่รอคุณในหน้าแรก',''].concat(all.slice(0,25).map(x=>`- ${th(x.date)} · ${x.title} (${x.step})`)).concat(all.length>25?[`… และอีก ${all.length-25} รายการ`]:[]).concat(['','เข้าสู่ระบบ: '+APPURL,'','ขอบคุณค่ะ/ครับ','ฝ่ายทรัพยากรบุคคล']).join('\n');
+  location.href=`mailto:?bcc=${encodeURIComponent(ws.join(','))}&subject=${encodeURIComponent('แจ้งเตือนงานประเมินที่ใกล้ครบกำหนด')}&body=${encodeURIComponent(body)}`;return}
+ const w=t.dataset.rmd,items=g[w]||[];if(!items.length)return;
+ if(t.dataset.kind==='ics')return dlIcs(items,'งานประเมิน_'+(nm(w)||w));
+ location.href=`mailto:${encodeURIComponent(w)}?subject=${encodeURIComponent(`แจ้งเตือนงานประเมิน ${items.length} รายการ`)}&body=${encodeURIComponent(remindBody(w,items))}`}
 function renderCalendar(){
  if(!cal){const d=new Date();cal={y:d.getFullYear(),m:d.getMonth()}}
  const evs=evList().filter(e=>e.status!=='skipped'&&(admin||rolesFor(emps.get(e.empId)).some(r=>r==='sup'||r==='app')));
@@ -1245,11 +1282,14 @@ function renderCalendar(){
   if(i>=35&&out&&d.getDay()===0)break;
   cells.push(`<div class="${out?'out':''} ${items.length?'':'e'} ${k===t?'td':''}"><span class="n">${d.getDate()}</span><span class="dl">${d.toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'short'})}</span>${items.map(x=>x.h).join('')}</div>`)}
  const inMonth=Object.entries(by).filter(([k])=>{const d=pd(k);return d.getFullYear()===cal.y&&d.getMonth()===cal.m}).flatMap(([k,v])=>v.map(x=>({k,...x})));
- $('app').innerHTML=`<div class="calh"><h1 style="flex:1 1 auto">${first.toLocaleDateString('th-TH',{month:'long',year:'numeric'})}</h1><button class="btn ghost" data-cal="-1" type="button" aria-label="เดือนก่อน">‹ ก่อนหน้า</button><button class="btn ghost" data-cal="0" type="button">เดือนนี้</button><button class="btn ghost" data-cal="1" type="button" aria-label="เดือนถัดไป">ถัดไป ›</button></div>
+ $('app').innerHTML=`<div class="calh"><h1 style="flex:1 1 auto">${first.toLocaleDateString('th-TH',{month:'long',year:'numeric'})}</h1><button class="btn ghost" data-cal="-1" type="button" aria-label="เดือนก่อน">‹ ก่อนหน้า</button><button class="btn ghost" data-cal="0" type="button">เดือนนี้</button><button class="btn ghost" data-cal="1" type="button" aria-label="เดือนถัดไป">ถัดไป ›</button><button class="btn" data-ics="month" type="button">เพิ่มลงปฏิทิน (.ics)</button></div>
  <p class="sub">ครบกำหนดเดือนนี้ ${inMonth.length} รายการ · เสร็จแล้ว ${inMonth.filter(x=>x.st==='closed').length} · เลยกำหนด ${inMonth.filter(x=>x.st!=='closed'&&daysTo(x.k)<0).length} <span class="legend"><i></i>ทดลองงาน <i class="cy"></i>รอบประเมิน</span></p>
  <div class="cal">${WD.map(w=>`<div class="wd">${w}</div>`).join('')}${cells.join('')}</div>
- ${inMonth.length?'':'<div class="empty calnone">ไม่มีรายการที่ครบกำหนดในเดือนนี้</div>'}`;
+ ${inMonth.length?'':'<div class="empty calnone">ไม่มีรายการที่ครบกำหนดในเดือนนี้</div>'}${admin?remindCard():''}`;
 }
+function remindCard(){const g=remindGroups();const ws=Object.keys(g).sort((a,b)=>(nm(a)||'~').localeCompare(nm(b)||'~','th'));const nW=ws.filter(Boolean).length;
+ return `<section class="card" style="margin-top:20px"><div class="bar" style="align-items:center"><div style="flex:1 1 300px"><h2 style="margin:0">แจ้งเตือนผู้ประเมิน</h2><p class="sub" style="margin:4px 0 0">งานที่ยังไม่เสร็จและครบกำหนดภายในเดือนนี้หรือเลยกำหนดแล้ว · กด "ส่งอีเมล" ระบบเปิดอีเมลที่เขียนรายการไว้ให้ ตรวจแล้วกดส่งจากโปรแกรมอีเมลของคุณ · "ไฟล์ปฏิทิน" ใช้แนบไปกับอีเมลได้</p></div>${nW?`<button class="btn" type="button" data-rmd="all">อีเมลถึงทุกคน (BCC ${nW} คน)</button>`:''}</div>
+ ${ws.length?`<div class="scroll" style="margin-top:12px"><table class="stack"><thead><tr><th>ผู้ดำเนินการ</th><th>งานที่รอ</th><th></th></tr></thead><tbody>${ws.map(w=>`<tr><td><b>${w?esc(nm(w)):'ยังไม่กำหนดผู้ดำเนินการ'}</b>${w?`<div class="sub">${esc(w)}</div>`:'<div class="sub">เช่น รอ HR ปิดรอบ หรือยังไม่ได้ใส่ผู้บังคับบัญชา</div>'}</td><td>${g[w].map(x=>`<div><a href="${esc('#'+x.uid)}">${esc(x.title)}</a> <span class="sub">· ${esc(x.step)} · ${th(x.date)}</span>${daysTo(x.date)<0?' <span class="chip bad">เลยกำหนด</span>':''}</div>`).join('')}</td><td>${w?`<div class="acts" style="justify-content:flex-end"><button class="btn ghost" type="button" data-rmd="${esc(w)}">ส่งอีเมล</button><button class="btn ghost" type="button" data-rmd="${esc(w)}" data-kind="ics">ไฟล์ปฏิทิน</button></div>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="sub" style="margin-top:12px">ไม่มีงานค้างที่ต้องแจ้งเตือนในเดือนนี้</p>'}</section>`}
 /* ---------- employee profile ---------- */
 function renderProfile(id){
  const emp=emps.get(id);const R=emp?rolesFor(emp):[];
@@ -1663,7 +1703,7 @@ function renderRv(id){
  <aside class="side">${f.crit.length?`<div class="score"><div>คะแนนร้อยละ</div><div class="big" id="bigPct">${p.v}</div><div class="meter"><i id="mtr" style="width:${Math.min(100,p.v)}%"></i></div><div id="verdict">${esc(verdict())}</div></div>`:''}
  <div class="card" id="actCard"><h3>รายละเอียด</h3><p class="sub" style="margin:8px 0 0">แบบฟอร์ม: ${esc(f.name)}<br>ผู้ประเมิน: ${esc(raterName(r))} (${esc(REL[r.rel])})<br>${r.rel==='sup'&&f.approve?`ผู้อนุมัติ: ${esc(nm(e.approverId)||'HR')}<br>`:''}ส่งภายใน: ${thL(r.due)}</p>
  ${acts.length?`${needNote?`<div style="margin-top:12px"><label for="actNote">หมายเหตุถึงผู้เกี่ยวข้อง</label><textarea id="actNote" placeholder="ไม่บังคับ"></textarea></div>`:''}<div class="acts">${acts.join('')}</div>`:`<p class="note">${r.status==='closed'?'แบบประเมินนี้เสร็จสิ้นแล้ว':c.status!=='open'?'รอบประเมินปิดแล้ว':'ขั้นตอนนี้รอผู้อื่นดำเนินการ'}</p>`}</div>
- ${dl?`<button class="btn ghost" data-pdf="1" type="button" style="width:100%;margin-bottom:16px">ดาวน์โหลดแบบประเมิน (PDF)</button>`:''}
+ ${dl?`<button class="btn ghost" data-pdf="1" type="button" style="width:100%;margin-bottom:16px">ดาวน์โหลดแบบประเมิน (PDF)</button>`:''}${addCalBox('rv-'+id)}
  <div class="card"><h3>ประวัติการดำเนินการ</h3>${(r.log||[]).length?`<ul class="log">${r.log.map(l=>`<li><b>${esc(l.step)}</b><div class="sub">${esc(anonFor(r)&&l.by===r.raterId?'ผู้ประเมิน':nm(l.by))} · ${ts(l.at)}</div>${l.note?`<div>${esc(l.note)}</div>`:''}</li>`).join('')}</ul>`:'<p class="sub">ยังไม่มีการดำเนินการ</p>'}</div>
  </aside></div>`;
 }
@@ -1789,6 +1829,8 @@ document.addEventListener('click',e=>{
  if(t.dataset.calb){calAct(t.dataset.calb,t);return}
  if(t.dataset.fbadd||t.dataset.fbdel||t.dataset.fbsend){t.disabled=true;fbAct(t).finally(()=>{t.disabled=false});return}
  if(t.dataset.stg!=null&&t.closest('.stg')){filt.g=t.dataset.stg;renderOverview();return}
+ if(t.dataset.ics){const k=t.dataset.ics;const it=dueItems();if(k==='mine')dlIcs(it.filter(x=>x.who===me),'งานประเมินของฉัน');else if(k==='month'){const p=`${cal.y}-${String(cal.m+1).padStart(2,'0')}`;dlIcs(it.filter(x=>x.date.startsWith(p)&&(admin||x.who===me)),'งานประเมิน_'+p)}else dlIcs(it.filter(x=>x.uid===k),'ครบกำหนด_'+k);return}
+ if(t.dataset.rmd){remindAct(t);return}
  if(t.dataset.cal){const d=+t.dataset.cal;if(!d)cal=null;else{const x=new Date(cal.y,cal.m+d,1);cal={y:x.getFullYear(),m:x.getMonth()}}renderCalendar();return}
  if(t.dataset.ta){tplAct(t.dataset.ta,+t.dataset.i);return}
  if(t.dataset.starter){fD=clone(STARTERS[+t.dataset.starter]);fDid='new';if(location.hash==='#form-new')renderFormEdit('new');else location.hash='form-new';return}
