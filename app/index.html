@@ -161,7 +161,7 @@ dialog form{padding:24px}
 .pg .sm{font-size:10.5px}
 .pg small{font-size:10px}
 
-@media(max-width:900px){.ev{grid-template-columns:minmax(0,1fr)}.side{position:static}.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1100px){.ev{grid-template-columns:minmax(0,1fr)}.side{position:static}}@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.stack tr{border-bottom:1px solid var(--line)}.crit td.r{width:36px;padding:8px 2px}.crit .w,.crit .pt{width:44px}.hero .w{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 
 .crit tr.attrow td{padding-top:0;background:transparent}@media(max-width:600px){.crit tr.attrow{display:block}}
@@ -1619,11 +1619,11 @@ function renderCycResult(cid,eid){
  const c=cycles.get(cid),e=emps.get(eid);if(!c||!e||!seeResult(cid,eid)){$('app').innerHTML='<div class="empty">ไม่พบผลประเมิน หรือคุณไม่มีสิทธิ์เปิด</div>';return}
  const f=c.form;const isE=e.userId===me&&!admin&&e.supervisorId!==me&&e.approverId!==me;const rs=rvOf(cid,eid);
  const done=r=>r.status==='closed'||r.status==='approved'||(r.status==='submitted'&&!isE);
- const groups=RELO.filter(k=>f.rel?.[k]).map(k=>{let x=rs.filter(r=>r.rel===k&&done(r));if(isE&&(k==='peer'||k==='sub')&&c.status!=='closed')x=[];if(isE&&k==='sup')x=x.filter(r=>RV_DONE.includes(r.status));return{k,x}});
+ const hideAnon=isE&&f.anon;const groups=RELO.filter(k=>f.rel?.[k]&&!(hideAnon&&(k==='peer'||k==='sub'))).map(k=>{let x=rs.filter(r=>r.rel===k&&done(r));if(isE&&(k==='peer'||k==='sub')&&c.status!=='closed')x=[];if(isE&&k==='sup')x=x.filter(r=>RV_DONE.includes(r.status));return{k,x}});
  const avgC=(x,i)=>{const v=x.map(r=>+r.scores?.[i+1]).filter(Boolean);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*100)/100:null};
  const back=admin?`#cy-${cid}`:isE?'#mine':'#my';
  $('app').innerHTML=`<a href="${back}" class="sub">← กลับ</a><h1 style="margin-top:8px">${esc(e.name)}</h1><p class="sub">${esc(e.dept)} · ${esc(e.position)} · ${esc(c.name)} (${esc(f.name)})</p>
- ${f.crit.length?`<section class="card"><h2>สรุปคะแนนรายหัวข้อ (เฉลี่ย เต็ม 5)</h2>${isE&&(f.rel.peer||f.rel.sub)&&c.status!=='closed'?'<p class="note">คะแนนจากเพื่อนร่วมงานและลูกน้องจะแสดงเมื่อ HR ปิดรอบประเมิน</p>':''}
+ ${f.crit.length?`<section class="card"><h2>สรุปคะแนนรายหัวข้อ (เฉลี่ย เต็ม 5)</h2>${isE&&(f.rel.peer||f.rel.sub)?(f.anon?'<p class="note">แบบประเมินนี้ไม่แสดงชื่อผู้ประเมิน คะแนนจากเพื่อนร่วมงานและลูกน้องจึงไม่แสดงในหน้านี้ เพื่อไม่ให้ระบุตัวผู้ประเมินได้ ผู้บังคับบัญชาหรือ HR จะเป็นผู้แจ้งสรุปภาพรวมให้</p>':c.status!=='closed'?'<p class="note">คะแนนจากเพื่อนร่วมงานและลูกน้องจะแสดงเมื่อ HR ปิดรอบประเมิน</p>':''):''}
  <div class="scroll"><table class="stack sum360"><thead><tr><th>หัวข้อ</th>${groups.map(g=>`<th>${REL[g.k]}<div class="sub">${g.x.length} คน</div></th>`).join('')}</tr></thead><tbody>
  ${f.crit.map((x,i)=>`<tr><td>${i+1}. ${esc(x.t)}<div class="sub">${esc(x.s||'')}</div></td>${groups.map(g=>{const v=avgC(g.x,i);return `<td>${v==null?'-':`<span class="dot5"><i style="width:${v/5*100}%"></i></span> <b>${v}</b>`}</td>`}).join('')}</tr>`).join('')}
  <tr class="tot"><td><b>คะแนนร้อยละ</b></td>${groups.map(g=>{const v=g.x.filter(r=>r.percent!=null);return `<td><b>${v.length?Math.round(v.reduce((a,r)=>a+r.percent,0)/v.length*10)/10+'%':'-'}</b></td>`}).join('')}</tr></tbody></table></div></section>`:''}
